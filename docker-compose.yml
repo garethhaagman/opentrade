@@ -1,0 +1,161 @@
+name: opentrade
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  minio-data:
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    networks: [ internal ]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-opentrade}
+      POSTGRES_USER: ${POSTGRES_USER:-opentrade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-opentrade_dev_password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-opentrade}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Not published in production; exposed locally only for developer convenience.
+    ports: [ "5432:5432" ]
+
+  redis:
+    image: redis:7-alpine
+    networks: [ internal ]
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports: [ "6379:6379" ]
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    networks: [ internal ]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-opentrade}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-opentrade_dev_password}
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: [ "CMD", "mc", "ready", "local" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports: [ "9000:9000", "9001:9001" ]
+
+  arcticdb:
+    # ArcticDB is a client library over S3-compatible storage, not a standalone
+    # server; this is a placeholder service for when a self-hosted server mode
+    # is adopted. apps/quant connects directly to `minio` via ARCTICDB_URI in
+    # the meantime. See plan/data/arcticdb-schema.md.
+    image: minio/mc:latest
+    networks: [ internal ]
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: [ "sh", "-c" ]
+    command: >
+      "mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-opentrade} ${MINIO_ROOT_PASSWORD:-opentrade_dev_password} &&
+       mc mb --ignore-existing local/${MINIO_BUCKET:-opentrade}-arctic &&
+       tail -f /dev/null"
+
+  temporal:
+    image: temporalio/auto-setup:latest
+    networks: [ internal ]
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-opentrade}
+      POSTGRES_PWD: ${POSTGRES_PASSWORD:-opentrade_dev_password}
+      POSTGRES_SEEDS: postgres
+      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development-sql.yaml
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: [ "7233:7233" ]
+
+  migrate:
+    build:
+      context: .
+      dockerfile: packages/db/Dockerfile
+    networks: [ internal ]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-opentrade}:${POSTGRES_PASSWORD:-opentrade_dev_password}@postgres:5432/${POSTGRES_DB:-opentrade}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    networks: [ internal ]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-opentrade}:${POSTGRES_PASSWORD:-opentrade_dev_password}@postgres:5432/${POSTGRES_DB:-opentrade}
+      REDIS_URL: redis://redis:6379
+      API_PORT: 3000
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-only-internal-token}
+      QUANT_SERVICE_URL: http://quant:8001
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    volumes:
+      - ./apps/api/src:/app/apps/api/src
+    ports: [ "3000:3000" ]
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    networks: [ internal ]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-opentrade}:${POSTGRES_PASSWORD:-opentrade_dev_password}@postgres:5432/${POSTGRES_DB:-opentrade}
+      TEMPORAL_HOST: temporal:7233
+      TEMPORAL_NAMESPACE: ${TEMPORAL_NAMESPACE:-opentrade-dev}
+    depends_on:
+      postgres: { condition: service_healthy }
+      temporal: { condition: service_started }
+      migrate: { condition: service_completed_successfully }
+    volumes:
+      - ./apps/worker/src:/app/apps/worker/src
+
+  quant:
+    # One FastAPI process, three domain routers (pipelines, datasets, backtests)
+    # plus a Temporal worker process for the activities each domain needs. Merged
+    # from the formerly separate etl/research/backtesting services, see
+    # plan/standards/fastapi-service-structure.md.
+    build:
+      context: .
+      dockerfile: apps/quant/Dockerfile
+    networks: [ internal ]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-opentrade}:${POSTGRES_PASSWORD:-opentrade_dev_password}@postgres:5432/${POSTGRES_DB:-opentrade}
+      TEMPORAL_HOST: temporal:7233
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-only-internal-token}
+    depends_on:
+      postgres: { condition: service_healthy }
+      temporal: { condition: service_started }
+      migrate: { condition: service_completed_successfully }
+    volumes:
+      - ./apps/quant/src:/app/src
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    networks: [ internal ]
+    depends_on:
+      api: { condition: service_started }
+    volumes:
+      - ./apps/web/src:/app/apps/web/src
+    ports: [ "5173:5173" ]

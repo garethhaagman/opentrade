@@ -1,0 +1,56 @@
+[project]
+name = "opentrade-workspace"
+version = "0.0.0"
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "ruff>=0.8.4",
+  "pyright>=1.1.390",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+  "apps/quant",
+  "apps/strategies",
+  "packages/py-shared",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["**/opentrade_shared/models.py"]
+
+[tool.ruff.lint]
+select = [
+  "E", "F", "W",     # pycodestyle/pyflakes
+  "I",               # isort
+  "UP",              # pyupgrade
+  "ANN",             # type annotations
+  "B",               # bugbear
+  "SIM",             # simplify
+  "ASYNC",           # async pitfalls
+]
+ignore = [
+  "B008",  # FastAPI's Depends()-in-default-argument is the idiomatic DI pattern, not a bug
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pyright]
+pythonVersion = "3.13"
+include = [
+  "apps/quant/src",
+  "apps/strategies/src",
+  "packages/py-shared/src",
+]
+exclude = ["**/node_modules", "**/__pycache__", "**/.venv", "**/opentrade_shared/models.py"]
+typeCheckingMode = "standard"

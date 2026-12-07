@@ -1,0 +1,19 @@
+{
+  "name": "@opentrade/infra",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "pulumi preview",
+    "typecheck": "tsc --noEmit",
+    "up": "pulumi up"
+  },
+  "dependencies": {
+    "@opentrade/config": "workspace:*",
+    "@pulumi/docker": "^4.6.1",
+    "@pulumi/pulumi": "^3.142.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

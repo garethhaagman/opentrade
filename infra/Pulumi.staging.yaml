@@ -1,0 +1,5 @@
+config:
+  opentrade:runtime: compose
+  opentrade:environment: staging
+  opentrade:domain: staging.opentrade.app
+  opentrade:vmSize: small

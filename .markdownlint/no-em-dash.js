@@ -30,8 +30,7 @@ module.exports = {
         const end = start + match[0].length;
         onError({
           lineNumber: index + 1,
-          detail:
-            "Avoid the em dash (—); use a comma, colon, parentheses, or a hyphen instead.",
+          detail: "Avoid the em dash (—); use a comma, colon, parentheses, or a hyphen instead.",
           context: line.trim(),
           range: [start + 1, match[0].length],
           fixInfo: {

@@ -1,0 +1,890 @@
+openapi: 3.0.0
+paths:
+  /health:
+    get:
+      operationId: HealthController_get
+      parameters: []
+      responses:
+        "200":
+          description: Service is up.
+          content:
+            application/json:
+              schema:
+                example:
+                  status: ok
+      summary: Liveness check
+      tags:
+        - Health
+  /v1/strategies:
+    get:
+      operationId: StrategiesController_list
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StrategyDto"
+      summary: List strategies
+      tags: &a1
+        - strategies
+    post:
+      operationId: StrategiesController_create
+      parameters: []
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StrategyDto"
+      summary: Create a strategy
+      tags: *a1
+  /v1/strategies/{id}:
+    get:
+      operationId: StrategiesController_getById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StrategyDto"
+      summary: Get a strategy by id
+      tags: *a1
+  /v1/strategies/{strategyId}/backtests:
+    get:
+      operationId: BacktestsController_list
+      parameters:
+        - name: strategyId
+          required: true
+          in: path
+          schema:
+            example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BacktestDto"
+      summary: List backtest runs for a strategy
+      tags: &a2
+        - backtests
+    post:
+      operationId: BacktestsController_create
+      parameters:
+        - name: strategyId
+          required: true
+          in: path
+          schema:
+            example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+            type: string
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BacktestDto"
+      summary: Start a backtest run for a strategy
+      tags: *a2
+  /v1/backtests/{id}:
+    get:
+      operationId: BacktestsController_getById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: bt_01jd5x1m9g4w9r3n8s5u7v0x2z
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BacktestDto"
+      summary: Get a backtest run by id
+      tags: *a2
+  /v1/backtests/{id}/promote:
+    post:
+      operationId: BacktestsController_promote
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: bt_01jd5x1m9g4w9r3n8s5u7v0x2z
+            type: string
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeploymentDto"
+      summary: Promote a backtest result to a sandbox deployment
+      tags: *a2
+  /v1/deployments:
+    get:
+      operationId: DeploymentsController_list
+      parameters:
+        - name: filter[environment]
+          required: false
+          in: query
+          schema:
+            example: sandbox
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeploymentDto"
+      summary: List deployments
+      tags: &a3
+        - deployments
+  /v1/deployments/{id}:
+    get:
+      operationId: DeploymentsController_getById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: dep_01jd5x2n0h5x0s4o9t6v8w1y3a
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeploymentDto"
+      summary: Get a deployment by id
+      tags: *a3
+  /v1/deployments/{id}/pause:
+    post:
+      operationId: DeploymentsController_pause
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: dep_01jd5x2n0h5x0s4o9t6v8w1y3a
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeploymentDto"
+      summary: Pause a deployment
+      tags: *a3
+  /v1/deployments/{id}/promote-to-live:
+    post:
+      operationId: DeploymentsController_promoteToLive
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: dep_01jd5x2n0h5x0s4o9t6v8w1y3a
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeploymentDto"
+      summary: Promote a sandbox deployment to live trading
+      tags: *a3
+  /v1/deployments/{id}/liquidate:
+    post:
+      operationId: DeploymentsController_liquidate
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: dep_01jd5x2n0h5x0s4o9t6v8w1y3a
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeploymentDto"
+      summary: Liquidate and stop a deployment
+      tags: *a3
+  /v1/deployments/{deploymentId}/orders:
+    get:
+      operationId: OrdersController_list
+      parameters:
+        - name: deploymentId
+          required: true
+          in: path
+          schema:
+            example: dep_01jd5x2n0h5x0s4o9t6v8w1y3a
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderDto"
+      summary: List orders for a deployment, newest first (cursor-paginated)
+      tags: &a4
+        - orders
+    post:
+      operationId: OrdersController_create
+      parameters:
+        - name: deploymentId
+          required: true
+          in: path
+          schema:
+            example: dep_01jd5x2n0h5x0s4o9t6v8w1y3a
+            type: string
+        - name: idempotency-key
+          required: true
+          in: header
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          description: "Required: see plan/standards/api/headers.md."
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDto"
+      summary: Place an order against a deployment
+      tags: *a4
+  /v1/orders/{id}/cancel:
+    post:
+      operationId: OrdersController_cancel
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: ord_01jd5x4q2j7z2u6q1v8x0y3a5c
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDto"
+      summary: Cancel an order
+      tags: *a4
+  /v1/accounts:
+    get:
+      operationId: AccountsController_list
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountDto"
+      summary: List linked broker accounts
+      tags: &a5
+        - accounts
+    post:
+      operationId: AccountsController_link
+      parameters: []
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountDto"
+      summary: Link a broker account
+      tags: *a5
+  /v1/accounts/{id}:
+    delete:
+      operationId: AccountsController_unlink
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: acct_01jd5x3p1i6y1t5p0u7w9x2z4b
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                example:
+                  success: true
+                  data: null
+                  error: null
+                  meta: {}
+      summary: Unlink a broker account
+      tags: *a5
+  /v1/datasets:
+    get:
+      operationId: DatasetsController_list
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DatasetDto"
+      summary: List custom datasets
+      tags: &a6
+        - datasets
+    post:
+      operationId: DatasetsController_create
+      parameters: []
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatasetDto"
+      summary: Register a custom dataset
+      tags: *a6
+  /v1/datasets/enrichment-jobs:
+    post:
+      operationId: DatasetsController_createEnrichmentJob
+      parameters: []
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrichmentJobDto"
+      summary: Start an LLM-based dataset enrichment job
+      tags: *a6
+  /v1/api-keys:
+    get:
+      operationId: ApiKeysController_list
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApiKeyDto"
+      summary: List API keys (secrets never included)
+      tags: &a7
+        - api-keys
+    post:
+      operationId: ApiKeysController_create
+      parameters: []
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedApiKeyDto"
+      summary: Create a scoped API key; secret is shown once
+      tags: *a7
+  /v1/api-keys/{id}/revoke:
+    post:
+      operationId: ApiKeysController_revoke
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            example: key_01jd5x7v5m0c5x9t4y1a3b6d8f
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyDto"
+      summary: Revoke an API key
+      tags: *a7
+  /v1/events/stream:
+    get:
+      operationId: EventsController_stream
+      parameters:
+        - name: types
+          required: false
+          in: query
+          schema:
+            example: order.filled,deployment.paused
+            type: string
+      responses:
+        "200":
+          description: ""
+      summary: Server-Sent Events stream of realtime platform events
+      tags:
+        - events
+info:
+  title: OpenTrade API
+  description: "Owner-facing HTTP + SSE contract: strategies, backtests,
+    deployments, orders, accounts, datasets, api keys."
+  version: "1.0"
+  contact: {}
+tags: []
+servers: []
+components:
+  securitySchemes:
+    bearer:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    StrategyDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+        name:
+          type: string
+          example: GBP pairs mean-reversion
+        description:
+          type: string
+          nullable: true
+          example: Mean-reversion on cointegrated GBP pairs
+        status:
+          type: string
+          enum:
+            - draft
+            - backtesting
+            - ready
+            - archived
+        entry_point:
+          type: string
+          example: opentrade_strategies.pairs:MeanReversionStrategy
+        parameters:
+          type: object
+          additionalProperties: true
+          example:
+            lookback_days: 20
+            entry_zscore: 2
+        created_at:
+          type: string
+          example: 2026-01-15T09:30:00.000Z
+        updated_at:
+          type: string
+          example: 2026-01-16T10:00:00.000Z
+      required:
+        - id
+        - name
+        - description
+        - status
+        - entry_point
+        - parameters
+        - created_at
+        - updated_at
+    BacktestDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: bt_01jd5x1m9g4w9r3n8s5u7v0x2z
+        strategy_id:
+          type: string
+          example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+        status:
+          type: string
+          enum:
+            - queued
+            - running
+            - completed
+            - failed
+        start_date:
+          type: string
+          example: 2024-01-01
+        end_date:
+          type: string
+          example: 2025-12-31
+        initial_capital:
+          type: string
+          example: "100000.00"
+        final_equity:
+          type: string
+          nullable: true
+          example: "118420.55"
+        sharpe_ratio:
+          type: number
+          nullable: true
+          example: 1.84
+        deflated_sharpe_ratio:
+          type: number
+          nullable: true
+          example: 1.42
+          description: Sharpe ratio adjusted for the number of variants tried; see
+            plan/backtesting/metrics-and-reporting.md.
+        max_drawdown_pct:
+          type: number
+          nullable: true
+          example: 12.3
+        variants_tried:
+          type: number
+          example: 24
+          description: How many parameter/variant combinations were tried en route to this
+            result, for overfitting disclosure.
+        created_at:
+          type: string
+          example: 2026-01-15T09:30:00.000Z
+        completed_at:
+          type: string
+          nullable: true
+          example: 2026-01-15T09:45:00.000Z
+      required:
+        - id
+        - strategy_id
+        - status
+        - start_date
+        - end_date
+        - initial_capital
+        - final_equity
+        - sharpe_ratio
+        - deflated_sharpe_ratio
+        - max_drawdown_pct
+        - variants_tried
+        - created_at
+        - completed_at
+    DeploymentDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: dep_01jd5x2n0h5x0s4o9t6v8w1y3a
+        strategy_id:
+          type: string
+          example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+        environment:
+          type: string
+          enum:
+            - sandbox
+            - live
+        status:
+          type: string
+          enum:
+            - active
+            - paused
+            - stopped
+        broker_account_id:
+          type: string
+          example: acct_01jd5x3p1i6y1t5p0u7w9x2z4b
+        current_equity:
+          type: string
+          example: "101420.55"
+        unrealized_pnl:
+          type: string
+          example: "1420.55"
+        created_at:
+          type: string
+          example: 2026-01-15T09:45:00.000Z
+        updated_at:
+          type: string
+          example: 2026-01-15T10:00:00.000Z
+      required:
+        - id
+        - strategy_id
+        - environment
+        - status
+        - broker_account_id
+        - current_equity
+        - unrealized_pnl
+        - created_at
+        - updated_at
+    OrderDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: ord_01jd5x4q2j7z2u6q1v8x0y3a5c
+        deployment_id:
+          type: string
+          example: dep_01jd5x2n0h5x0s4o9t6v8w1y3a
+        symbol:
+          type: string
+          example: VOD.L
+        side:
+          type: string
+          enum:
+            - buy
+            - sell
+        type:
+          type: string
+          enum:
+            - market
+            - limit
+        quantity:
+          type: number
+          example: 100
+        limit_price:
+          type: string
+          nullable: true
+          example: "134.52"
+        filled_quantity:
+          type: number
+          example: 100
+        average_fill_price:
+          type: string
+          nullable: true
+          example: "134.48"
+        status:
+          type: string
+          enum:
+            - pending
+            - submitted
+            - filled
+            - partially_filled
+            - rejected
+            - cancelled
+        client_order_id:
+          type: string
+          example: a3f1c2e4-5b6d-7e8f-9a0b-1c2d3e4f5a6b
+        created_at:
+          type: string
+          example: 2026-01-15T10:30:00.000Z
+        updated_at:
+          type: string
+          example: 2026-01-15T10:30:01.000Z
+      required:
+        - id
+        - deployment_id
+        - symbol
+        - side
+        - type
+        - quantity
+        - limit_price
+        - filled_quantity
+        - average_fill_price
+        - status
+        - client_order_id
+        - created_at
+        - updated_at
+    AccountDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: acct_01jd5x3p1i6y1t5p0u7w9x2z4b
+        broker:
+          type: string
+          enum:
+            - sandbox_broker
+        environment:
+          type: string
+          enum:
+            - sandbox
+            - live
+        display_name:
+          type: string
+          example: Sandbox trading account
+        cash_balance:
+          type: string
+          example: "100000.00"
+        buying_power:
+          type: string
+          example: "100000.00"
+        linked_at:
+          type: string
+          example: 2026-01-10T08:00:00.000Z
+      required:
+        - id
+        - broker
+        - environment
+        - display_name
+        - cash_balance
+        - buying_power
+        - linked_at
+    DatasetDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: ds_01jd5x5r3k8a3v7r2w9y1z4b6d
+        name:
+          type: string
+          example: satellite-retail-footfall-uk
+        source:
+          type: string
+          example: s3://opentrade/raw/satellite/retail-footfall/
+        schema:
+          type: object
+          additionalProperties:
+            type: string
+          example:
+            store_id: string
+            footfall_estimate: float
+            captured_at: datetime
+        created_at:
+          type: string
+          example: 2026-01-05T12:00:00.000Z
+      required:
+        - id
+        - name
+        - source
+        - schema
+        - created_at
+    EnrichmentJobDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: enr_01jd5x6t4l9b4w8s3x0z2a5c7e
+        dataset_id:
+          type: string
+          example: ds_01jd5x5r3k8a3v7r2w9y1z4b6d
+        status:
+          type: string
+          enum:
+            - queued
+            - running
+            - completed
+            - failed
+        prompt_template:
+          type: string
+          example: "Classify footfall trend as rising/flat/falling given the last 4 weeks:
+            {rows}"
+        created_at:
+          type: string
+          example: 2026-01-05T12:05:00.000Z
+        completed_at:
+          type: string
+          nullable: true
+          example: 2026-01-05T12:20:00.000Z
+      required:
+        - id
+        - dataset_id
+        - status
+        - prompt_template
+        - created_at
+        - completed_at
+    ApiKeyDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: key_01jd5x7v5m0c5x9t4y1a3b6d8f
+        name:
+          type: string
+          example: research-stack-readonly
+        scopes:
+          type: array
+          example: &a8
+            - strategies:read
+            - orders:write:sandbox
+          items: &a9
+            type: string
+            enum:
+              - market_data:read
+              - strategies:read
+              - strategies:write
+              - backtests:read
+              - backtests:write
+              - deployments:read
+              - deployments:write
+              - orders:read
+              - orders:write
+              - orders:write:sandbox
+              - account:read
+              - account:write
+              - datasets:read
+              - datasets:write
+              - admin
+        last_used_at:
+          type: string
+          nullable: true
+          example: 2026-01-14T18:00:00.000Z
+        created_at:
+          type: string
+          example: 2026-01-01T09:00:00.000Z
+        revoked_at:
+          type: string
+          nullable: true
+          example: null
+      required:
+        - id
+        - name
+        - scopes
+        - last_used_at
+        - created_at
+        - revoked_at
+    CreatedApiKeyDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: key_01jd5x7v5m0c5x9t4y1a3b6d8f
+        name:
+          type: string
+          example: research-stack-readonly
+        scopes:
+          type: array
+          example: *a8
+          items: *a9
+        last_used_at:
+          type: string
+          nullable: true
+          example: 2026-01-14T18:00:00.000Z
+        created_at:
+          type: string
+          example: 2026-01-01T09:00:00.000Z
+        revoked_at:
+          type: string
+          nullable: true
+          example: null
+        secret:
+          type: string
+          example: ot_sk_scoped_live_a1b2c3d4e5f6...
+          description: Shown once. Not retrievable again; store it now.
+      required:
+        - id
+        - name
+        - scopes
+        - last_used_at
+        - created_at
+        - revoked_at
+        - secret

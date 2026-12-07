@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 4%;
+    --border: 240 6% 90%;
+    --primary: 240 6% 10%;
+    --primary-foreground: 0 0% 98%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
+    --radius: 0.5rem;
+
+    /* Live/sandbox mode tokens: see plan/trading/live-vs-sandbox-mode.md.
+       Must be visually distinct without relying on reading text. */
+    --live: 0 72% 42%;
+    --live-foreground: 0 0% 100%;
+    --sandbox: 199 89% 38%;
+    --sandbox-foreground: 0 0% 100%;
+  }
+
+  :root[data-theme="dark"] {
+    --background: 240 10% 4%;
+    --foreground: 0 0% 98%;
+    --border: 240 6% 20%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 240 6% 10%;
+    --muted: 240 4% 16%;
+    --muted-foreground: 240 5% 65%;
+
+    --live: 0 72% 55%;
+    --sandbox: 199 89% 55%;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --background: 240 10% 4%;
+      --foreground: 0 0% 98%;
+      --border: 240 6% 20%;
+      --primary: 0 0% 98%;
+      --primary-foreground: 240 6% 10%;
+      --muted: 240 4% 16%;
+      --muted-foreground: 240 5% 65%;
+
+      --live: 0 72% 55%;
+      --sandbox: 199 89% 55%;
+    }
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  body {
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--background));
+  }
+}

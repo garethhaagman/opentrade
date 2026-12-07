@@ -25,20 +25,14 @@ All four logo fields are URLs, not bundled assets: an org's branding is entirely
 function Logo({ collapsed }: { collapsed: boolean }) {
   const { branding } = useUiConfig();
   const isDark = useIsDarkMode();
-  const mark = isDark
-    ? (branding.logo.markDark ?? branding.logo.mark)
-    : branding.logo.mark;
-  const full = isDark
-    ? (branding.logo.fullDark ?? branding.logo.full)
-    : branding.logo.full;
+  const mark = isDark ? (branding.logo.markDark ?? branding.logo.mark) : branding.logo.mark;
+  const full = isDark ? (branding.logo.fullDark ?? branding.logo.full) : branding.logo.full;
   const src = collapsed ? mark : full;
 
   return src ? (
     <img src={src} alt={branding.productName} className="h-6" />
   ) : (
-    <span className="font-display text-lg font-semibold">
-      {branding.productName}
-    </span>
+    <span className="font-display text-lg font-semibold">{branding.productName}</span>
   );
 }
 ```

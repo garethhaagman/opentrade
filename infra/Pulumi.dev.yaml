@@ -1,0 +1,3 @@
+config:
+  opentrade:runtime: compose
+  opentrade:environment: dev

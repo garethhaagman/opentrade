@@ -1,0 +1,140 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/react",
+    "ultracite/biome/nestjs",
+    "ultracite/biome/vitest"
+  ],
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "!**/dist",
+      "!**/node_modules",
+      "!**/.turbo",
+      "!**/openapi.yaml",
+      "!**/coverage",
+      "!plan"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": { "enabled": true, "rules": { "preset": "none" } },
+  "javascript": {
+    "formatter": { "quoteStyle": "double", "semicolons": "always" },
+    "parser": { "unsafeParameterDecoratorsEnabled": true }
+  },
+  "json": { "formatter": { "enabled": true } },
+  "overrides": [
+    {
+      "includes": ["**/apps/api/src/**/*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useImportType": "off",
+            "noExcessiveClassesPerFile": "off",
+            "useThisInClassMethods": "off"
+          },
+          "suspicious": {
+            "useAwait": "off"
+          },
+          "correctness": {
+            "useHookAtTopLevel": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/apps/worker/src/**/*.ts",
+        "**/infra/**/*.ts",
+        "**/packages/**/*.ts"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useHookAtTopLevel": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/apps/worker/src/jobs/*.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "useAwait": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/infra/components/*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useFilenamingConvention": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/packages/db/src/database.ts",
+        "**/packages/db/src/migrate.ts"
+      ],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noAwaitInLoops": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.css"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noUnknownAtRules": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/eslint-plugin-*/src/rules/*.js"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useNamedCaptureGroup": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/infra/index.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useDestructuring": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.d.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNamespace": "off"
+          }
+        }
+      }
+    }
+  ]
+}

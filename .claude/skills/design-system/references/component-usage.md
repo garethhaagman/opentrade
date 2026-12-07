@@ -39,9 +39,7 @@ All four components share one shape: a thin `forwardRef` wrapper around the nati
 // A local "PrimaryButton" that just hardcodes what `variant="default"` already is
 function PrimaryButton({ children }: { children: ReactNode }) {
   return (
-    <button className="bg-primary text-primary-foreground rounded-md px-4 py-2">
-      {children}
-    </button>
+    <button className="bg-primary text-primary-foreground rounded-md px-4 py-2">{children}</button>
   );
 }
 ```

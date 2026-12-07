@@ -1,0 +1,5 @@
+config:
+  opentrade:runtime: compose
+  opentrade:environment: production
+  opentrade:domain: opentrade.app
+  opentrade:vmSize: medium

@@ -1,0 +1,6 @@
+name: opentrade
+runtime: nodejs
+description: >-
+  OpenTrade infrastructure: self-hosted Postgres/Redis/MinIO/ArcticDB/Temporal
+  on cloud compute, Docker Compose by default with a Kubernetes path for
+  later scale. See plan/infra/pulumi-layout.md.

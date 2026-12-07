@@ -1,0 +1,61 @@
+{
+  "name": "opentrade",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "workspaces": [
+    "apps/api",
+    "apps/worker",
+    "apps/web",
+    "apps/mobile",
+    "packages/*",
+    "infra"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "format": "ultracite fix",
+    "lint": "ultracite check && bun run lint:wire-rules",
+    "lint:wire-rules": "eslint apps/api/src apps/web/src",
+    "openapi:export": "bun run --cwd apps/api openapi:export",
+    "prepare": "husky",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck"
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ]
+  },
+  "lint-staged": {
+    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css,scss,less,vue,svelte,astro,html,md,mdx,yaml,yml,graphql,gql}": [
+      "ultracite fix"
+    ],
+    "apps/api/src/**/*.ts": [
+      "eslint"
+    ],
+    "apps/web/src/**/*.{ts,tsx}": [
+      "eslint"
+    ],
+    "*.py": [
+      "uv run ruff check --force-exclude --fix",
+      "uv run ruff format --force-exclude"
+    ]
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@commitlint/cli": "^19.6.1",
+    "@commitlint/config-conventional": "^19.6.0",
+    "@opentrade/eslint-plugin-api": "workspace:*",
+    "@opentrade/eslint-plugin-ui": "workspace:*",
+    "@typescript-eslint/parser": "^8.18.1",
+    "eslint": "^9.17.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "ultracite": "8.3.2"
+  },
+  "packageManager": "bun@1.3.9"
+}

@@ -2,7 +2,11 @@ node_modules/
 .turbo/
 dist/
 build/
+coverage/
 *.log
+
+# Bun
+bun.lock.bak
 
 # Python
 .venv/
@@ -11,15 +15,24 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+*.egg-info/
 
-# Env / secrets
+# Env
 .env
-.env.local
-*.local.json
+.env.*
+!.env.example
+
+# Pulumi
+infra/.pulumi/
+Pulumi.*.yaml.bak
 
 # OS
 .DS_Store
 
-# Editor
-.vscode/
+# IDE
+.vscode/*
+!.vscode/extensions.json
 .idea/
+
+# Docker volumes (local bind mounts if any)
+.docker-data/

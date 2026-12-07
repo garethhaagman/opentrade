@@ -1,0 +1,9 @@
+{
+  "name": "@opentrade/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "React Native monitoring + control app. Not yet scaffolded: see plan/system_architecture/overview.md for scope (subset of apps/web's surface). Placeholder workspace member so bun install resolves.",
+  "scripts": {
+    "typecheck": "echo 'apps/mobile not yet scaffolded' && exit 0"
+  }
+}

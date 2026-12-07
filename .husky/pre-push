@@ -1,0 +1,5 @@
+set -e
+turbo run typecheck
+make typecheck-py
+make test
+make test-py
