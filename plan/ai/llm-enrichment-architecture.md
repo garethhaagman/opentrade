@@ -23,4 +23,4 @@ Every enrichment job's prompt is versioned (see [../data/custom-datasets-and-enr
 
 ## Where this lives
 
-`python/etl` (or a dedicated `python/enrichment` package, if this grows large enough to warrant separation from plain-ETL pipelines): `opentrade_etl.enrichment.runner` executes jobs on the same `worker` scheduling infrastructure as regular ETL pipelines (see [../data/etl-pipeline-design.md](../data/etl-pipeline-design.md)), with the LLM call, schema validation, and cost tracking as the enrichment-specific additions to that shared runner.
+`apps/etl/src/opentrade_etl/enrichment/` (not a separate app; a sibling module to `pipelines/` within `apps/etl`, since it shares the same Temporal worker process and landing/validation infrastructure). An `EnrichmentJobWorkflow`, structurally the same shape as `DataPipelineWorkflow` (see [../data/etl-pipeline-design.md](../data/etl-pipeline-design.md)), with the LLM call, structured-output validation, and cost tracking as the enrichment-specific activities replacing plain-ETL's `parse`/`validate` activities.

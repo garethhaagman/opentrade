@@ -2,11 +2,11 @@
 
 ## The principle
 
-A `Strategy` subclass written and iterated on in a research notebook is the exact same code that runs in a backtest, in sandbox, and live. There is no "production rewrite" step, and there is no separate low-latency reimplementation (see [../backtesting/research-to-live.md](../backtesting/research-to-live.md) for the full rationale: at the frequencies this system targets, a rewrite would add risk without adding meaningful speed benefit).
+A strategy object written and iterated on in a research notebook is the exact same code that runs in a backtest, in sandbox, and live. There is no "production rewrite" step, and there is no separate low-latency reimplementation (see [../backtesting/research-to-live.md](../backtesting/research-to-live.md) for the full rationale: at the frequencies this system targets, a rewrite would add risk without adding meaningful speed benefit).
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
-│                      Strategy (Python class)                 │
+│           Strategy (plain class matching StrategyProtocol)    │
 │   on_bar(bar) / on_tick(tick) -> list[OrderIntent]            │
 └───────────────┬───────────────────────┬───────────────────────┘
                 │                       │
@@ -34,7 +34,7 @@ Considered and deliberately deferred. The frequencies this system targets (intra
 
 ## Where the strategy interface lives
 
-Defined once in `python/strategies/src/opentrade_strategies/base.py` (the `Strategy` abstract base class) and `python/backtesting/src/opentrade_backtesting/engine.py` / a future `opentrade_execution` package for the live/sandbox engine. See [../backtesting/strategy-interface.md](../backtesting/strategy-interface.md) for the exact interface contract.
+The `StrategyProtocol` (a `typing.Protocol`, not an abstract base class, per [../standards/python-standards.md](../standards/python-standards.md)'s no-abstract-classes rule) is defined once in `apps/strategies/src/opentrade_strategies/protocol.py`; the backtest engine lives in `apps/backtesting/src/opentrade_backtesting/engine.py`, and the live/sandbox execution engine in a sibling `opentrade_backtesting/execution.py` (or its own module if it grows large enough to warrant splitting out). See [../backtesting/strategy-interface.md](../backtesting/strategy-interface.md) for the exact interface contract.
 
 ## Deployment lifecycle
 

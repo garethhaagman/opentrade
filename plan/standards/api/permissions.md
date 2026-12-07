@@ -37,31 +37,11 @@ admin                    # key management, system settings
 
 ## Role composition
 
-Since there's one human, there's effectively one role (`owner`, implicitly `can manage all`) plus however many scoped machine keys exist. Model it with the same `(action, subject)` shape Wire-style systems use (e.g. via `@casl/ability`) rather than a flat enum, so a future need (a read-only key for a dashboard, a key scoped to one specific strategy) extends cleanly:
-
-```typescript
-type PermissionAction = "manage" | "create" | "read" | "update" | "delete";
-
-type PermissionSubject =
-  | "all"
-  | "Strategy"
-  | "Backtest"
-  | "Deployment"
-  | "Order"
-  | "Account"
-  | "Dataset"
-  | "EnrichmentJob"
-  | "ApiKey";
-```
+Since there's one human, there's effectively one role (`owner`, implicitly `can manage all`) plus however many scoped machine keys exist. Model it with the same `(action, subject)` shape Wire-style systems use (e.g. via `@casl/ability`) rather than a flat enum, so a future need (a read-only key for a dashboard, a key scoped to one specific strategy) extends cleanly: actions are `manage | create | read | update | delete`, and subjects are the resource types a permission can apply to (`all`, `Strategy`, `Backtest`, `Deployment`, `Order`, `Account`, `Dataset`, `EnrichmentJob`, `ApiKey`).
 
 ## Usage on an endpoint
 
-```typescript
-@Post()
-@RequirePermission("create", "Order")
-@ApiCreatedResponse({ type: OrderDto })
-create(@Body() body: CreateOrderRequestDto): Order { ... }
-```
+Every mutating endpoint declares the `(action, subject)` pair it requires via a `RequirePermission` decorator on the controller method, alongside the usual request/response typing; an order-creation endpoint, for instance, declares `("create", "Order")`.
 
 A global guard fails closed: a route with neither `@RequirePermission` nor `@Public()` throws `500 INTERNAL_ERROR` rather than silently allowing the request. Enforce this with a lint rule once `@opentrade/eslint-plugin-api` exists, the same way Wire's `require-permission` rule did.
 

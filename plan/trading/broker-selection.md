@@ -19,7 +19,7 @@ A broker is a hard dependency on: having a real, usable API (not just a web/mobi
 
 ## Broker adapter architecture
 
-One `BrokerAdapter` interface (submit order, cancel order, get positions, get account balance, stream/poll order status), implemented once per broker, used identically by sandbox and live execution (same adapter class, different base URL/credentials per [../system_architecture/strategy-execution-model.md](../system_architecture/strategy-execution-model.md)). Strategy code and the execution engine never call a broker's SDK directly; everything broker-specific is contained in `python/strategies` (no, actually in a dedicated `opentrade_execution`/broker-adapters package, see [../system_architecture/strategy-execution-model.md](../system_architecture/strategy-execution-model.md)) behind this interface, so adding a second broker later, or switching, doesn't touch strategy code.
+One `BrokerAdapter` protocol (submit order, cancel order, get positions, get account balance, stream/poll order status; a `typing.Protocol`, not an abstract base class, per [../standards/python-standards.md](../standards/python-standards.md)), implemented once per broker, used identically by sandbox and live execution (same adapter object, different base URL/credentials per [../system_architecture/strategy-execution-model.md](../system_architecture/strategy-execution-model.md)). Strategy code never calls a broker's SDK directly; everything broker-specific is contained in `apps/backtesting/src/opentrade_backtesting/execution.py`'s broker-adapters module, behind this protocol, so adding a second broker later, or switching, doesn't touch strategy code.
 
 ## Multi-broker as a later possibility, not a day-one requirement
 

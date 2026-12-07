@@ -46,4 +46,4 @@ ArcticDB's native versioning (every write creates a new, queryable-by-version sn
 
 ## Access pattern
 
-Only `python/research`, `python/backtesting`, and `python/strategies` (via the execution engine's data-access layer) read ArcticDB directly. The TypeScript `api` service never queries ArcticDB directly for anything beyond thin charting endpoints that proxy a narrow time-range query through a small Python-side read service; this keeps the heavy time-series query logic in one language/runtime rather than maintaining an ArcticDB client in two places.
+Only `apps/research`, `apps/backtesting`, and `apps/strategies` (via the execution engine's data-access layer) read ArcticDB directly. The TypeScript `api` service never queries ArcticDB directly for anything beyond thin charting endpoints that proxy a narrow time-range query through a small Python-side read service; this keeps the heavy time-series query logic in one language/runtime rather than maintaining an ArcticDB client in two places.

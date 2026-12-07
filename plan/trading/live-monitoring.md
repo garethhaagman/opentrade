@@ -2,7 +2,7 @@
 
 ## The dashboard
 
-Available on both web and mobile (mobile is explicitly a monitoring+control surface, not a full research environment, see [../system_architecture/overview.md](../system_architecture/overview.md)):
+Available on both web and mobile (mobile is explicitly a monitoring+control surface, not a full research environment, see [../system_architecture/overview.md](../system_architecture/overview.md)), and always viewed through the app's current Live/Sandbox mode (see [live-vs-sandbox-mode.md](./live-vs-sandbox-mode.md)): the dashboard shows live deployments only while in Live mode, sandbox deployments only while in Sandbox mode, never a merged view by default.
 
 - Per-deployment: current positions, today's and cumulative P&L, open orders, recent fills, a live-updating equity curve (same charting conventions as backtest reports, see [../research/visualization.md](../research/visualization.md), so a live chart and a backtest chart are visually comparable).
 - Aggregate: total account exposure across all live deployments, total realized/unrealized P&L, broker connectivity status, data pipeline freshness status (surfacing [../data/etl-pipeline-design.md](../data/etl-pipeline-design.md)'s pipeline health, since a strategy silently trading on stale data is a live-trading risk, not just a data-quality nuisance).

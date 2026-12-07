@@ -2,7 +2,7 @@
 
 Request logging and tracing are **framework defaults** for the TypeScript services (`apps/api`, `apps/worker`): new endpoints and job types get both with zero per-handler code, following the same pattern as Wire's `@wire/observability` package (here, `@opentrade/observability`): a Pino logger + OpenTelemetry SDK wired once at bootstrap, auto-instrumenting HTTP, Postgres, and Redis clients.
 
-For the Python side (`python/etl`, `python/backtesting`, `python/strategies`), the equivalent is `opentrade_shared.observability`: a `structlog` (or stdlib `logging` with a JSON formatter) setup plus `opentelemetry-sdk` auto-instrumentation for `httpx`/`psycopg`, so a trace started in `apps/api` (e.g. "run this backtest") continues through the Python worker process that actually executes it, correlated by the same `request_id`/trace context propagated over the job queue.
+For the Python side (`apps/etl`, `apps/research`, `apps/backtesting`, `apps/strategies`), the equivalent is `opentrade_shared.observability`: a `structlog` (or stdlib `logging` with a JSON formatter) setup plus `opentelemetry-sdk` auto-instrumentation for `httpx`/`psycopg`/FastAPI, so a trace started in `apps/api` (e.g. "run this backtest") continues through the Temporal workflow/activities that actually execute it (Temporal's own context propagation carries the trace across activity boundaries), correlated by the same `request_id`/trace context throughout.
 
 ## What you get automatically
 
@@ -21,7 +21,7 @@ Self-hosted Grafana + Loki + Tempo, same as Wire's pattern, provisioned via a Do
 ## What to do in new code
 
 - **Controllers / services / strategy code:** nothing for request/job lifecycle; it's automatic.
-- **Never** use `console.log`/`print()` for anything that should be a structured log line in `apps/api`, `apps/worker`, or `python/*` production code paths. `print()` remains fine inside a research notebook, which is explicitly exploratory and not production code.
+- **Never** use `console.log`/`print()` for anything that should be a structured log line in `apps/api`, `apps/worker`, or any Python app's production code paths. `print()` remains fine inside a research notebook, which is explicitly exploratory and not production code.
 - Custom spans only when auto-instrumentation can't see the work (e.g. a pure CPU-bound backtest vectorized computation worth timing on its own).
 
 ## Alerting (the one thing that must not be optional)

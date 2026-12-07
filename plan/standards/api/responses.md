@@ -4,16 +4,7 @@ Every JSON response uses the same outer structure, regardless of endpoint or HTT
 
 ## Shape
 
-```typescript
-interface ApiResponse<T> {
-  success: boolean;
-  data: T | null;
-  error: ApiError | null;
-  meta: ApiMeta;
-}
-```
-
-Defined in `@opentrade/types` (`packages/types/src/envelope.ts`), the single canonical definition every service and client imports.
+Every response is an object with exactly four top-level fields: `success` (boolean), `data` (the resource/collection, or `null` on error), `error` (an `ApiError` object, or `null` on success), and `meta` (request ID, API version, and, for collections, pagination info). Defined in `@opentrade/types` (`packages/types/src/envelope.ts`), the single canonical definition every service and client imports.
 
 ## Successful response
 

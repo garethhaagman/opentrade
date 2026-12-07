@@ -4,41 +4,11 @@ A client should never need to understand individual endpoints' response structur
 
 ## Reference client shape
 
-```typescript
-async function request<T>(
-  method: string,
-  path: string,
-  body?: unknown
-): Promise<T> {
-  const res = await fetch(`${BASE_URL}/v1${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-
-  const result: ApiResponse<T> = await res.json();
-  if (!result.success) throw new ApiException(result.error);
-  return result.data as T;
-}
-```
-
-`packages/api-client` is exactly this pattern, shared by `apps/web` and `apps/mobile`. In production this handler should additionally: handle non-JSON and empty responses, handle network failures and timeouts, respect `Retry-After`, implement bounded retries, capture request IDs for debugging, and support API version selection.
+A single generic `request<T>(method, path, body?)` function is the entire transport layer: it calls `fetch` against the API's base URL with the bearer token and JSON content-type headers set, parses the envelope, throws a typed exception if `success` is `false`, and otherwise returns `data` typed as `T`. `packages/api-client` is exactly this pattern, shared by `apps/web` and `apps/mobile`. In production this handler should additionally: handle non-JSON and empty responses, handle network failures and timeouts, respect `Retry-After`, implement bounded retries, capture request IDs for debugging, and support API version selection.
 
 ## Endpoint methods are thin wrappers
 
-```typescript
-const strategies = {
-  list: () => request<Strategy[]>("GET", "/strategies"),
-  get: (id: string) => request<Strategy>("GET", `/strategies/${id}`),
-  create: (data: CreateStrategyRequest) =>
-    request<Strategy>("POST", "/strategies", data),
-  deploy: (id: string, data: DeployStrategyRequest) =>
-    request<Deployment>("POST", `/strategies/${id}/deploy`, data),
-};
-```
+Each resource (strategies, orders, deployments, and so on) exposes a small object of named methods, each a one-line call into the generic `request` function with the right verb, path, and type parameter, e.g. a `strategies` object with `list`, `get`, `create`, and `deploy` methods. None of these methods contain any logic beyond assembling the path and delegating to `request`.
 
 ## The architectural principle behind all of this
 

@@ -26,4 +26,4 @@ The fill simulator must be pessimistic by default, not optimistic: when a modeli
 
 ## Where this lives
 
-`python/backtesting/src/opentrade_backtesting/fills.py`; the same fill-cost model (commission, stamp duty, spread assumptions) is also surfaced in sandbox mode as a *comparison* against the sandbox broker's actual simulated fills, so divergence between "what the backtest assumed" and "what the sandbox broker actually did" is visible before a strategy ever reaches live (see [../trading/sandbox-environment.md](../trading/sandbox-environment.md)).
+`apps/backtesting/src/opentrade_backtesting/fills.py`; the same fill-cost model (commission, stamp duty, spread assumptions) is also surfaced in sandbox mode as a *comparison* against the sandbox broker's actual simulated fills, so divergence between "what the backtest assumed" and "what the sandbox broker actually did" is visible before a strategy ever reaches live (see [../trading/sandbox-environment.md](../trading/sandbox-environment.md)).

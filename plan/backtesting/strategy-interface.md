@@ -1,34 +1,14 @@
 # Strategy interface
 
+No abstract base classes (see [../standards/python-standards.md](../standards/python-standards.md)'s repo-wide rule): the contract is a `typing.Protocol`, structural typing, no inheritance required. A strategy is any object (a plain class, a module exposing the right functions, a dataclass with bound methods) that matches this shape; the backtest engine and the live/sandbox execution engine both type-check against the `Protocol`, not against a base class.
+
 ## The contract
 
-```python
-class Strategy(ABC):
-    def declare_data_requirements(self) -> DataRequirements:
-        """Which symbols, granularities, and features (including custom datasets, see
-        ../data/custom-datasets-and-enrichment.md) this strategy needs available before it can run.
-        Checked by both the backtest engine and the live/sandbox execution engine before start."""
+`StrategyProtocol` declares five methods a strategy must provide: `declare_data_requirements(self) -> DataRequirements` (which symbols, granularities, and features, including custom datasets, see [../data/custom-datasets-and-enrichment.md](../data/custom-datasets-and-enrichment.md), this strategy needs available before it can run, checked by both the backtest engine and the live/sandbox execution engine before start); `on_start(self, context: StrategyContext) -> None` (called once, before the first bar/tick; indicator state is initialized here, never in a constructor, so a strategy can be safely re-instantiated against a different data window); `on_bar(self, bar: Bar, context: StrategyContext) -> list[OrderIntent]` (called once per bar for each subscribed symbol, in strictly increasing timestamp order, returning zero or more order intents; must not perform I/O, see [../standards/python-standards.md](../standards/python-standards.md)); `on_order_update(self, order: Order, context: StrategyContext) -> None` (called when an order's status changes, filled, partially filled, rejected, cancelled; this is how a strategy learns its own orders' outcomes, it must not infer fills from bars); and `on_stop(self, context: StrategyContext) -> None` (called on deliberate stop, owner action or risk-limit trigger; strategies should not assume they get to flatten positions here, liquidation is a separate, explicit action, see [../trading/order-lifecycle.md](../trading/order-lifecycle.md), never implied by stopping).
 
-    def on_start(self, context: StrategyContext) -> None:
-        """Called once, before the first bar/tick. Initialize indicator state here, never in __init__,
-        so a strategy can be safely re-instantiated against a different data window."""
+`on_tick` is intentionally omitted from the required `Protocol`: a tick-granularity strategy simply defines its own `on_tick(self, tick: Tick, context: StrategyContext) -> list[OrderIntent]` method, and the execution engine checks for its presence and calls it when tick data is available, rather than every bar-only strategy needing a no-op stub to satisfy an interface. This is the kind of flexibility `Protocol`-based structural typing gives for free that an ABC's fixed method set wouldn't.
 
-    def on_bar(self, bar: Bar, context: StrategyContext) -> list[OrderIntent]:
-        """Called once per bar for each subscribed symbol, in strictly increasing timestamp order.
-        Returns zero or more order intents. Must not perform I/O (see ../standards/python-standards.md)."""
-
-    def on_tick(self, tick: Tick, context: StrategyContext) -> list[OrderIntent]:
-        """Optional; only implemented by strategies operating at tick granularity."""
-
-    def on_order_update(self, order: Order, context: StrategyContext) -> None:
-        """Called when an order's status changes (filled, partially filled, rejected, cancelled).
-        This is how a strategy learns its own orders' outcomes; it must not infer fills from bars."""
-
-    def on_stop(self, context: StrategyContext) -> None:
-        """Called on deliberate stop (owner action or risk-limit trigger). Strategies should not
-        assume they get to flatten positions here: liquidation is a separate, explicit action
-        (see ../trading/order-lifecycle.md), not implied by on_stop."""
-```
+A concrete strategy is typically just a plain class implementing these five (or six, with `on_tick`) methods, with no base class to extend; nothing about the class declaration itself references `StrategyProtocol` at all, since `Protocol` conformance is purely structural and checked by the type checker, not by inheritance.
 
 `StrategyContext` is the one object through which a strategy accesses: its current positions and account state (read-only), its own parameters (as configured for this run/deployment), and a `now()` that returns simulated time in backtest and real time live, never `datetime.now()` called directly (a strategy calling the real wall clock inside backtest logic is a classic subtle bug this interface is designed to make structurally impossible).
 
@@ -38,12 +18,12 @@ A strategy returns an **intent** (symbol, side, quantity, order type, optional l
 
 ## Position sizing is not the strategy's job by default
 
-A strategy's `on_bar` returns a *signal* (direction and relative conviction), and a separate, shared `PositionSizer` (configurable per deployment: fixed size, % of equity, volatility-targeted, etc.) turns that into an actual `OrderIntent` quantity. This keeps position-sizing logic (and its risk implications) centralized and auditable rather than duplicated and subtly inconsistent across every strategy's own ad hoc sizing code. A strategy that genuinely needs bespoke sizing logic can override the default sizer, but that should be a deliberate, reviewed choice.
+A strategy's `on_bar` returns a *signal* (direction and relative conviction), and a separate, shared position sizer (a plain function, `size_position(signal, account_state, config) -> Decimal`, configurable per deployment: fixed size, % of equity, volatility-targeted, etc., not a class hierarchy) turns that into an actual `OrderIntent` quantity. This keeps position-sizing logic (and its risk implications) centralized and auditable rather than duplicated and subtly inconsistent across every strategy's own ad hoc sizing code. A strategy that genuinely needs bespoke sizing logic can supply its own sizing function matching the same signature, but that should be a deliberate, reviewed choice.
 
 ## Strategy templates
 
-Common patterns (single-instrument momentum/mean-reversion, pairs trading, cross-sectional ranking) ship as base templates in `python/strategies/src/opentrade_strategies/templates/`, each a partial `Strategy` implementation with the boilerplate (e.g. a pairs-trading template's spread calculation and hedge-ratio estimation) done, leaving only the actual signal threshold/logic to fill in. This is what [../research/notebook-workflow.md](../research/notebook-workflow.md)'s `new_strategy(template=...)` scaffolding generates from.
+Common patterns (single-instrument momentum/mean-reversion, pairs trading, cross-sectional ranking) ship as starter implementations in `apps/strategies/src/opentrade_strategies/templates/`, each a plain class matching `StrategyProtocol` with the boilerplate (e.g. a pairs-trading template's spread calculation and hedge-ratio estimation) done, leaving only the actual signal threshold/logic to fill in. This is what [../research/notebook-workflow.md](../research/notebook-workflow.md)'s `new_strategy(template=...)` scaffolding generates from: it copies a template class, not a subclass stub.
 
 ## Parameters
 
-Strategy parameters (lookback window, entry/exit thresholds, position sizing config) are declared as a typed `Pydantic` model per strategy, not scattered constructor arguments, so: a backtest run's exact parameterization is recorded and reproducible, a parameter sweep (trying many values) is a mechanical loop over the model's fields, and the AI background search (see [../ai/background-strategy-search.md](../ai/background-strategy-search.md)) has a well-typed space to search over rather than parsing free-form config.
+Strategy parameters (lookback window, entry/exit thresholds, position sizing config) are declared as a typed Pydantic model per strategy, not scattered constructor arguments, so: a backtest run's exact parameterization is recorded and reproducible, a parameter sweep (trying many values) is a mechanical loop over the model's fields, and the AI background search (see [../ai/background-strategy-search.md](../ai/background-strategy-search.md)) has a well-typed space to search over rather than parsing free-form config.

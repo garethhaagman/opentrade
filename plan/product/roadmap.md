@@ -18,7 +18,7 @@ Phased so that each phase produces something usable on its own, and so later pha
 
 ## Phase 2: research and backtesting
 
-- `python/research` Jupyter environment wired to real ArcticDB/Postgres data (see [../research/python-stack.md](../research/python-stack.md)).
+- `apps/research` Jupyter environment wired to real ArcticDB/Postgres data (see [../research/python-stack.md](../research/python-stack.md)).
 - `Strategy` base class, at least one working template (single-instrument momentum or mean-reversion), full backtest engine with realistic fill simulation (see [../backtesting/strategy-interface.md](../backtesting/strategy-interface.md), [../backtesting/fill-simulation.md](../backtesting/fill-simulation.md)).
 - Backtest report with the full required metrics/disclosure set (see [../backtesting/metrics-and-reporting.md](../backtesting/metrics-and-reporting.md)), rendered in `apps/web`.
 - Strategy catalogue (see [../backtesting/strategy-catalogue.md](../backtesting/strategy-catalogue.md)) as a real, persisted feature, not a spreadsheet.
@@ -28,6 +28,7 @@ Phased so that each phase produces something usable on its own, and so later pha
 - Broker selected and verified against the full checklist in [../trading/broker-selection.md](../trading/broker-selection.md); entry recorded in [../compliance/broker-and-data-api-terms.md](../compliance/broker-and-data-api-terms.md).
 - `BrokerAdapter` built; sandbox deployment working end to end: promote a backtest, watch it trade on paper, see fills on the live dashboard (see [../trading/order-lifecycle.md](../trading/order-lifecycle.md), [../trading/sandbox-environment.md](../trading/sandbox-environment.md)).
 - Alerting (loss limits, broker connectivity, data staleness) wired up for real, not just designed (see [../trading/live-monitoring.md](../trading/live-monitoring.md)).
+- The app-wide Live/Sandbox mode switch, including step-up re-authentication, built before any live deployment is possible, not retrofitted after (see [../trading/live-vs-sandbox-mode.md](../trading/live-vs-sandbox-mode.md)).
 
 ## Phase 4: live trading
 

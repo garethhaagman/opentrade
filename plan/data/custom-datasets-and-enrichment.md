@@ -6,20 +6,9 @@ The owner should be able to assemble a **custom dataset** through the web app: d
 
 ## Shape of a custom dataset job
 
-```python
-class DatasetEnrichmentJob(BaseModel):
-    id: str
-    name: str
-    source: SourceQuery          # e.g. a news API query, a filter over an existing ArcticDB/Postgres table,
-                                   # or a reference to a raw object-storage prefix to process
-    enrichment_prompt: str        # instructions for the LLM extraction step
-    output_schema: type[BaseModel]  # a Pydantic model; the LLM call is constrained to return exactly this
-                                      # shape (see ../ai/llm-enrichment-architecture.md for how this is enforced)
-    output_target: Literal["postgres_table", "arcticdb_feature"]
-    schedule: CronSchedule
-```
+A `DatasetEnrichmentJob` definition is a Pydantic model with: an `id` and `name`; a `source` query (e.g. a news API query, a filter over an existing ArcticDB/Postgres table, or a reference to a raw object-storage prefix to process); an `enrichment_prompt` (instructions for the LLM extraction step); an `output_schema` (a Pydantic model the LLM call is constrained to return exactly the shape of, see [../ai/llm-enrichment-architecture.md](../ai/llm-enrichment-architecture.md) for how this is enforced); an `output_target` (`postgres_table` or `arcticdb_feature`); and a `schedule` (a Temporal Schedule spec).
 
-Defined and edited via the web app (a form-based or code-based editor, not raw SQL), persisted in Postgres, and executed by `worker` on schedule the same way an ETL pipeline is (see [etl-pipeline-design.md](./etl-pipeline-design.md) and [../ai/llm-enrichment-architecture.md](../ai/llm-enrichment-architecture.md) for the enrichment-specific execution details: batching, cost control, structured-output validation, retry-on-malformed-output).
+Defined and edited via the web app (a form-based or code-based editor, not raw SQL), persisted in Postgres, and executed as a Temporal workflow on a Temporal Schedule the same way an ETL pipeline is (see [etl-pipeline-design.md](./etl-pipeline-design.md) and [../ai/llm-enrichment-architecture.md](../ai/llm-enrichment-architecture.md) for the enrichment-specific execution details: batching, cost control, structured-output validation, retry-on-malformed-output).
 
 ## Why this is a distinct concept from a plain ETL pipeline
 

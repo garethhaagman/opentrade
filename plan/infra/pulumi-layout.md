@@ -19,9 +19,12 @@ infra/
 │   ├── redis.ts                  # cache + pub/sub, no persistent volume
 │   ├── objectStore.ts              # self-hosted MinIO
 │   ├── arcticdbService.ts            # ArcticDB server, backed by objectStore
-│   ├── apiService.ts                   # container + reverse proxy + TLS termination
-│   ├── workerService.ts                  # container(s), horizontally scalable, Python+TS
-│   ├── webService.ts                       # web app container
+│   ├── temporalService.ts              # self-hosted Temporal server, Postgres-backed persistence
+│   ├── apiService.ts                     # container + reverse proxy + TLS termination
+│   ├── workerService.ts                    # TS job-orchestration container(s), horizontally scalable
+│   ├── pythonAppService.ts                   # parameterized component for etl/research/backtesting/
+│   │                                           # strategies: FastAPI + (where applicable) Temporal worker
+│   ├── webService.ts                           # web app container
 │   └── observabilityStack.ts                 # self-hosted Grafana/Loki/Tempo, see
 │                                               # ../standards/observability.md
 └── package.json
@@ -45,4 +48,4 @@ Default target is **Docker Compose on a single cloud VM** (see [docker-topology.
 
 ## Not yet built
 
-This is a target layout, not a built one: nothing in `infra/` exists yet. Build `network.ts` and `postgres.ts` first (nothing else works without them), then `objectStore.ts`/`arcticdbService.ts` (data layer, see [../data/README.md](../data/README.md)), then the service components, in roughly the dependency order [../product/roadmap.md](../product/roadmap.md) lays out.
+This is a target layout, not a built one: nothing in `infra/` exists yet. Build `network.ts` and `postgres.ts` first (nothing else works without them), then `objectStore.ts`/`arcticdbService.ts`/`temporalService.ts` (data and durable-execution layer, see [../data/README.md](../data/README.md) and [../data/etl-pipeline-design.md](../data/etl-pipeline-design.md)), then the service components, in roughly the dependency order [../product/roadmap.md](../product/roadmap.md) lays out.

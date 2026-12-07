@@ -29,40 +29,44 @@ The cost of this choice: OpenTrade (meaning, the owner) is responsible for backu
    ▼                          ▼                           ▼
 ┌─────────────┐      ┌──────────────────────────────────────────┐
 │  web / mobile│      │  worker                                   │
-│  (React,     │      │  (ETL pipelines, backtest runner,          │
-│   React      │      │   order-status poller, AI signal search,    │
-│   Native)    │      │   LLM enrichment jobs; Python + TypeScript)  │
+│  (React,     │      │  orchestration: claims lighter jobs       │
+│   React      │      │   directly, starts/signals Temporal        │
+│   Native)    │      │   workflows for everything heavier)          │
 └─────────────┘      └──────────────┬───────────────────────────┘
                                       │
-                                      ▼
-                             ┌──────────────────┐
-                             │  broker APIs /     │
-                             │  market data APIs   │
-                             │  (external, public)  │
-                             └──────────────────┘
+                      ┌───────────────┼───────────────────┐
+                      ▼               ▼                     ▼
+              ┌──────────────┐ ┌──────────────┐    ┌──────────────┐
+              │  temporal      │ │  apps/etl,     │    │  broker APIs / │
+              │  (durable       │ │  backtesting,   │    │  market data    │
+              │   workflow        │ │  research,        │    │  APIs (external, │
+              │   engine)           │ │  strategies         │    │  public)           │
+              └──────────────┘ └──────────────┘    └──────────────┘
 ```
 
 | Service | Responsibility | Language |
 | --- | --- | --- |
 | `api` | HTTP + SSE surface, auth, strategy/deployment/order CRUD, permission enforcement | TypeScript (NestJS) |
-| `postgres` | System of record: strategies, deployments, orders, fills, accounts, users, job queue (`SKIP LOCKED` tables) | - |
+| `postgres` | System of record: strategies, deployments, orders, fills, accounts, users, job queue (`SKIP LOCKED` tables for lighter jobs not modeled as Temporal workflows) | - |
 | `redis` | Reconstructible state only: session cache, rate limits, idempotency keys, realtime pub/sub fan-out | - |
 | `object storage` (MinIO) | Raw/landing-zone data (satellite imagery, scraped text, PDFs, model artifacts), ArcticDB's backing store, backups | - |
 | `arcticdb` | Time-series market data: OHLCV bars at multiple granularities, tick data, computed features | - |
-| `worker` | Everything long-running or scheduled: ETL pipeline runs, backtests, the order-status poller, the AI background strategy search loop, LLM dataset-enrichment jobs | Python (quant/data logic) + TypeScript (job orchestration, where it wraps Python subprocess/RPC calls) |
-| `web` | Full research + monitoring + control UI: data exploration, strategy authoring/backtesting, live dashboard, deployment control | TypeScript (React + Vite) |
+| `temporal` | Durable workflow engine: ETL pipeline runs, backtest runs, the AI background strategy search loop, LLM dataset-enrichment jobs, all as workflows/activities (see [../data/etl-pipeline-design.md](../data/etl-pipeline-design.md)) | - |
+| `worker` | TypeScript job orchestration for anything not modeled as a Temporal workflow (the order-status poller, see [../trading/order-lifecycle.md](../trading/order-lifecycle.md)), plus starting/signalling Temporal workflows that run in `etl`/`backtesting` | TypeScript |
+| `etl` / `research` / `backtesting` / `strategies` | ETL pipelines, research data API, backtest engine + fill simulation, strategy definitions + live/sandbox execution engine; each its own FastAPI-fronted app (except `strategies`, no HTTP surface) per [../standards/fastapi-service-structure.md](../standards/fastapi-service-structure.md) | Python |
+| `web` | Full research + monitoring + control UI: data exploration, strategy authoring/backtesting, live dashboard, deployment control, live/sandbox mode switch (see [../trading/live-vs-sandbox-mode.md](../trading/live-vs-sandbox-mode.md)) | TypeScript (React + Vite) |
 | `mobile` | Monitoring + control, deliberately a subset of `web`'s surface: view performance, pause/resume a deployment, approve an AI-suggested strategy for sandbox. Not a notebook-equivalent research environment. | TypeScript (React Native) |
 
-`worker` is deliberately polyglot. Job orchestration (claiming queued jobs, retry/backoff, writing status back to Postgres) is simplest to keep consistent with `api`'s TypeScript codebase and DB access layer; the actual quant logic (backtesting math, broker API calls, LLM enrichment, strategy execution) is Python, since that's where the ecosystem (numpy/polars/pandas, ArcticDB's own client, ML/LLM tooling) lives. The boundary is a narrow RPC/subprocess interface, not a rewrite of the quant logic in TypeScript. See [strategy-execution-model.md](./strategy-execution-model.md).
+The system is polyglot by service, not by file: each app is either TypeScript or Python, never a mix within one app. TypeScript owns the owner-facing contract (`api`) and lightweight orchestration (`worker`); Python owns everything quant/data (ETL, research, backtesting, strategy execution), since that's where the ecosystem (numpy/polars/pandas, ArcticDB's own client, ML/LLM tooling, Temporal's Python SDK) lives. See [strategy-execution-model.md](./strategy-execution-model.md).
 
 ## Request flow (example: place a live order from an AI-suggested, owner-approved strategy)
 
-1. AI background search (in `worker`, Python) finds a backtest result above the owner's configured quality bar, writes a `deployment_candidate` row, and emits a `signal_search.candidate_found` event (see [../ai/background-strategy-search.md](../ai/background-strategy-search.md)).
+1. The background signal-search workflow (running in `apps/backtesting`'s Temporal worker, see [../ai/background-strategy-search.md](../ai/background-strategy-search.md)) finds a backtest result above the owner's configured quality bar, writes a `deployment_candidate` row, and emits a `signal_search.candidate_found` event.
 2. Owner reviews the candidate in `web` or `mobile`, inspects the backtest report, and clicks "promote to sandbox." This hits `POST /v1/backtests/{id}/promote` on `api`, authenticated by the owner's own Better Auth session, never by the AI job's scoped API key (see [../standards/api/permissions.md](../standards/api/permissions.md)).
-3. `api` creates a `Deployment` row (`environment: sandbox`), writes it in the same transaction as a `deployment.created` outbox event, and the `worker`'s execution loop picks it up.
-4. The strategy now runs live (against the sandbox broker environment) inside `worker`: on each new bar/tick from `arcticdb`'s live-refresh pipeline, it evaluates its `on_bar`/`on_tick` hook, which may return zero or more order intents.
+3. `api` creates a `Deployment` row (`environment: sandbox`), writes it in the same transaction as a `deployment.created` outbox event, and `worker` picks it up, starting the strategy's live/sandbox execution loop in `apps/strategies` (via `apps/backtesting`'s execution engine).
+4. The strategy now runs live (against the sandbox broker environment): on each new bar/tick from `arcticdb`'s live-refresh pipeline, it evaluates its `on_bar`/`on_tick` hook, which may return zero or more order intents.
 5. Order intents go through the same order-submission code path backtest uses for its fill simulation, except this path calls the real (sandbox) broker API, writes the resulting `Order` row to Postgres, and the outbox relay fans out `order.submitted`/`order.filled` events over SSE to anything watching (the live dashboard in `web`/`mobile`).
-6. Once the owner is satisfied with sandbox behavior, the exact same promotion flow (`POST /v1/deployments/{id}/promote-to-live`) switches `environment: live`, nothing else changes: same strategy code, same execution loop, a different broker API base URL and real-money account.
+6. Once the owner is satisfied with sandbox behavior, the exact same promotion flow (`POST /v1/deployments/{id}/promote-to-live`) switches `environment: live`, nothing else changes: same strategy code, same execution loop, a different broker API base URL and real-money account. This action is only reachable from the app's Live mode (see [../trading/live-vs-sandbox-mode.md](../trading/live-vs-sandbox-mode.md)), which requires its own step-up re-authentication.
 
 ## What's explicitly out of scope for v1
 

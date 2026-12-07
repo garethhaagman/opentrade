@@ -49,4 +49,4 @@ Running thousands of backtests is not free (CPU time, and LLM calls if candidate
 
 ## Where this lives
 
-`python/ai` (or inside `python/backtesting`/`python/strategies` if it doesn't warrant its own package initially): a scheduler-driven job in `worker`, same infrastructure as ETL and enrichment jobs, emitting into the strategy catalogue and the event stream described above.
+A Temporal workflow (`SignalSearchWorkflow`), defined in `apps/backtesting/src/opentrade_backtesting/signal_search/` (not a separate app initially; promote to its own `apps/ai-search` only if it grows enough to warrant independent scaling/deployment), triggered on a recurring Temporal Schedule the same way an ETL pipeline is (see [../data/etl-pipeline-design.md](../data/etl-pipeline-design.md)), each candidate's backtest run itself a child workflow so a crash mid-sweep resumes rather than restarts the whole batch. Emits into the strategy catalogue and the event stream described above.
