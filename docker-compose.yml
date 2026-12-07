@@ -77,7 +77,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-opentrade}
       POSTGRES_PWD: ${POSTGRES_PASSWORD:-opentrade_dev_password}
       POSTGRES_SEEDS: postgres
-      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development-sql.yaml
     depends_on:
       postgres:
         condition: service_healthy
