@@ -5,6 +5,7 @@ import {
   HttpException,
   Logger,
 } from "@nestjs/common";
+import { BrokerRejectedError } from "@opentrade/brokers";
 import type { ApiError, ApiResponse } from "@opentrade/types";
 import type { Request, Response } from "express";
 import { ApiException } from "../errors/api-exception.js";
@@ -55,6 +56,17 @@ export class ApiExceptionFilter implements ExceptionFilter {
         code: exception.code,
         message: exception.message,
         details: exception.details,
+      };
+    }
+
+    // Any BrokerAdapter implementation (sandbox today, a real broker later) throws this
+    // plain Error for rejections; it has no HTTP awareness of its own by design.
+    if (exception instanceof BrokerRejectedError) {
+      return {
+        status: 422,
+        code: "BROKER_REJECTED",
+        message: exception.message,
+        details: undefined,
       };
     }
 

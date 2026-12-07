@@ -1,4 +1,15 @@
 set -e
+
+# Generated types (TS client types + Python Pydantic models) are committed,
+# not gitignored, specifically so this check can catch drift: if the OpenAPI
+# spec changed but someone forgot `bun run codegen`, push fails loudly rather
+# than letting apps/quant/apps/strategies silently see stale shapes.
+DATABASE_URL="${DATABASE_URL:-postgres://placeholder/placeholder}" bun run codegen
+if ! git diff --quiet --exit-code -- plan/standards/api/openapi.yaml packages/api-client/src/generated packages/py-shared/src/opentrade_shared/models.py; then
+  echo "error: generated types are stale. Run 'bun run codegen' and commit the result." >&2
+  exit 1
+fi
+
 turbo run typecheck
 make typecheck-py
 make test

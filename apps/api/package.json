@@ -18,6 +18,7 @@
     "@nestjs/platform-express": "^10.4.15",
     "@nestjs/swagger": "^8.1.0",
     "@opentrade/auth": "workspace:*",
+    "@opentrade/brokers": "workspace:*",
     "@opentrade/config": "workspace:*",
     "@opentrade/db": "workspace:*",
     "@opentrade/types": "workspace:*",

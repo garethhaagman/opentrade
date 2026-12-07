@@ -1,36 +1,46 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
+import type { BrokerAdapter } from "@opentrade/brokers";
+import { type AccountsRepository, encryptCredentials } from "@opentrade/db";
 import type { Account, AccountId } from "@opentrade/types";
+import { BROKER_ADAPTER } from "../brokers/brokers.tokens.js";
 import { ResourceNotFoundException } from "../common/errors/api-exception.js";
+import { ACCOUNTS_REPOSITORY } from "./accounts.tokens.js";
 
-/** Mocked in-memory store; real implementation encrypts credentials at rest, never returns them. */
+/** Credentials are encrypted at rest (AES-256-GCM) and never returned by any read path. */
 @Injectable()
 export class AccountsService {
-  private readonly accounts = new Map<string, Account>();
+  constructor(
+    @Inject(ACCOUNTS_REPOSITORY) private readonly repository: AccountsRepository,
+    @Inject(BROKER_ADAPTER) private readonly broker: BrokerAdapter
+  ) {}
 
   async list(): Promise<Account[]> {
-    return [...this.accounts.values()];
+    return this.repository.list();
   }
 
   async link(input: {
     broker: Account["broker"];
     environment: Account["environment"];
+    credentials: Record<string, string>;
   }): Promise<Account> {
     const id = `acct_${crypto.randomUUID().replace(/-/gu, "")}` as AccountId;
-    const account: Account = {
+    const balance = await this.broker.getAccountBalance();
+    const encryptionKey = process.env.ACCOUNT_CREDENTIALS_ENCRYPTION_KEY ?? "";
+
+    return this.repository.create({
       id,
       broker: input.broker,
       environment: input.environment,
-      display_name: `${input.broker} (${input.environment})`,
-      cash_balance: "100000.00",
-      buying_power: "100000.00",
-      linked_at: new Date().toISOString(),
-    };
-    this.accounts.set(id, account);
-    return account;
+      displayName: `${input.broker} (${input.environment})`,
+      cashBalance: balance.cashBalance,
+      buyingPower: balance.buyingPower,
+      credentialsEncrypted: encryptCredentials(input.credentials, encryptionKey),
+    });
   }
 
   async unlink(id: AccountId): Promise<void> {
-    if (!this.accounts.delete(id)) {
+    const deleted = await this.repository.delete(id);
+    if (!deleted) {
       throw new ResourceNotFoundException(`No account found with id ${id}.`);
     }
   }

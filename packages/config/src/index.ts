@@ -24,6 +24,10 @@ export const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(16),
   BETTER_AUTH_URL: z.string().url(),
 
+  ACCOUNT_CREDENTIALS_ENCRYPTION_KEY: z
+    .string()
+    .length(64, "must be a 32-byte key, hex-encoded (64 hex chars)"),
+
   API_PORT: z.coerce.number().int().positive().default(3000),
 
   QUANT_SERVICE_URL: z.string().url(),

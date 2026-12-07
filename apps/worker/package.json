@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@opentrade/brokers": "workspace:*",
     "@opentrade/config": "workspace:*",
     "@opentrade/db": "workspace:*",
     "@opentrade/types": "workspace:*",

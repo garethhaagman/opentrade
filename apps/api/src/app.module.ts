@@ -2,6 +2,7 @@ import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common
 import { AccountsModule } from "./accounts/accounts.module.js";
 import { ApiKeysModule } from "./api-keys/api-keys.module.js";
 import { BacktestsModule } from "./backtests/backtests.module.js";
+import { BrokersModule } from "./brokers/brokers.module.js";
 import { RateLimitMiddleware } from "./common/middleware/rate-limit.middleware.js";
 import { RequestLoggingMiddleware } from "./common/middleware/request-logging.middleware.js";
 import { DatabaseModule } from "./database.module.js";
@@ -21,6 +22,7 @@ import { StrategiesModule } from "./strategies/strategies.module.js";
 @Module({
   imports: [
     DatabaseModule,
+    BrokersModule,
     HealthModule,
     StrategiesModule,
     BacktestsModule,

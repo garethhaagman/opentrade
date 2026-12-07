@@ -1,3 +1,4 @@
+import { SandboxBrokerAdapter } from "@opentrade/brokers";
 import { Database } from "@opentrade/db";
 import { runEventRelay } from "./jobs/event-relay.js";
 import { runOrderStatusPoller } from "./jobs/order-status-poller.js";
@@ -12,6 +13,7 @@ async function main(): Promise<void> {
   }
 
   const db = new Database(databaseUrl);
+  const broker = new SandboxBrokerAdapter();
 
   const temporalHost = process.env.TEMPORAL_HOST ?? "localhost:7233";
   const temporalNamespace = process.env.TEMPORAL_NAMESPACE ?? "opentrade-dev";
@@ -29,7 +31,7 @@ async function main(): Promise<void> {
 
   console.log("[worker] starting job loop");
   setInterval(() => {
-    void runOrderStatusPoller(db);
+    void runOrderStatusPoller(db, broker);
     void runEventRelay(db);
   }, POLL_INTERVAL_MS);
 }

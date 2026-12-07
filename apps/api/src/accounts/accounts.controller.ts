@@ -29,7 +29,11 @@ export class AccountsController {
   @ApiOperation({ summary: "Link a broker account" })
   @ApiCreatedResponse({ type: AccountDto })
   async link(@Body() body: LinkAccountRequestDto): Promise<AccountDto> {
-    return this.accountsService.link({ broker: body.broker, environment: body.environment });
+    return this.accountsService.link({
+      broker: body.broker,
+      environment: body.environment,
+      credentials: body.credentials,
+    });
   }
 
   @Delete(":id")
