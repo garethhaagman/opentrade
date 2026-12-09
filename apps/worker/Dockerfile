@@ -13,6 +13,7 @@ COPY packages/types/package.json packages/types/
 COPY packages/config/package.json packages/config/
 COPY packages/auth/package.json packages/auth/
 COPY packages/db/package.json packages/db/
+COPY packages/db-clickhouse/package.json packages/db-clickhouse/
 COPY packages/brokers/package.json packages/brokers/
 COPY packages/api-client/package.json packages/api-client/
 COPY packages/eslint-config/package.json packages/eslint-config/
@@ -25,6 +26,7 @@ COPY apps/worker apps/worker
 COPY packages/types packages/types
 COPY packages/config packages/config
 COPY packages/db packages/db
+COPY packages/db-clickhouse packages/db-clickhouse
 COPY packages/brokers packages/brokers
 
 WORKDIR /app/apps/worker

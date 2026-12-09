@@ -32,6 +32,8 @@ export class AbilityFactory {
       ["orders:read", "read", "Order"],
       ["orders:write", "create", "Order"],
       ["orders:write:sandbox", "create", "Order"],
+      ["trades:read", "read", "Trade"],
+      ["metrics:read", "read", "Metrics"],
       ["account:read", "read", "Account"],
       ["account:write", "create", "Account"],
       ["datasets:read", "read", "Dataset"],

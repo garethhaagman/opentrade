@@ -11,6 +11,8 @@ export type PermissionSubject =
   | "Backtest"
   | "Deployment"
   | "Order"
+  | "Trade"
+  | "Metrics"
   | "Account"
   | "Dataset"
   | "EnrichmentJob"

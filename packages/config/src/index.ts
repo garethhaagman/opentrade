@@ -18,6 +18,8 @@ export const envSchema = z.object({
 
   ARCTICDB_URI: z.string(),
 
+  CLICKHOUSE_URL: z.string().url().optional(),
+
   TEMPORAL_HOST: z.string().default("localhost:7233"),
   TEMPORAL_NAMESPACE: z.string().default("opentrade-dev"),
 
