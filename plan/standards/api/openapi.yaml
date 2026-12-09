@@ -308,6 +308,139 @@ paths:
                 $ref: "#/components/schemas/OrderDto"
       summary: Cancel an order
       tags: *a4
+  /v1/trades:
+    get:
+      operationId: TradesController_list
+      parameters:
+        - name: filter[strategy_id]
+          required: false
+          in: query
+          schema:
+            example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+            type: string
+        - name: filter[deployment_id]
+          required: false
+          in: query
+          schema:
+            example: dep_01jd5x2n0h5x0s4o9t6v8w1y3a
+            type: string
+        - name: filter[symbol]
+          required: false
+          in: query
+          schema:
+            example: AAPL
+            type: string
+        - name: filter[start]
+          required: false
+          in: query
+          schema:
+            example: 2026-01-01T00:00:00.000Z
+            type: string
+        - name: filter[end]
+          required: false
+          in: query
+          schema:
+            example: 2026-01-31T00:00:00.000Z
+            type: string
+        - name: cursor
+          required: false
+          in: query
+          schema:
+            example: fil_01jd5x2n0h5x0s4o9t6v8w1y3a
+            type: string
+        - name: per_page
+          required: false
+          in: query
+          schema:
+            default: 50
+            example: 50
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TradeListItemDto"
+      summary: List trades, attributed to their owning strategy
+      tags:
+        - trades
+  /v1/metrics/pnl-timeseries:
+    get:
+      operationId: MetricsController_pnlTimeseries
+      parameters:
+        - name: strategy_ids[]
+          required: false
+          in: query
+          schema:
+            example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+            type: string
+        - name: start
+          required: true
+          in: query
+          schema:
+            example: 2026-01-01T00:00:00.000Z
+            type: string
+        - name: end
+          required: true
+          in: query
+          schema:
+            example: 2026-01-31T00:00:00.000Z
+            type: string
+        - name: bucket
+          required: true
+          in: query
+          schema:
+            enum:
+              - hour
+              - day
+              - week
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PnlTimeseriesPointDto"
+      summary: P&L time series, broken down by strategy over a custom date range
+      tags: &a5
+        - metrics
+  /v1/metrics/summary:
+    get:
+      operationId: MetricsController_summary
+      parameters:
+        - name: strategy_ids[]
+          required: false
+          in: query
+          schema:
+            example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+            type: string
+        - name: start
+          required: true
+          in: query
+          schema:
+            example: 2026-01-01T00:00:00.000Z
+            type: string
+        - name: end
+          required: true
+          in: query
+          schema:
+            example: 2026-01-31T00:00:00.000Z
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetricsSummaryDto"
+      summary: Risk-adjusted, exposure/concentration, and execution-quality metrics
+      tags: *a5
   /v1/accounts:
     get:
       operationId: AccountsController_list
@@ -322,7 +455,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/AccountDto"
       summary: List linked broker accounts
-      tags: &a5
+      tags: &a6
         - accounts
     post:
       operationId: AccountsController_link
@@ -335,7 +468,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/AccountDto"
       summary: Link a broker account
-      tags: *a5
+      tags: *a6
   /v1/accounts/{id}:
     delete:
       operationId: AccountsController_unlink
@@ -358,7 +491,7 @@ paths:
                   error: null
                   meta: {}
       summary: Unlink a broker account
-      tags: *a5
+      tags: *a6
   /v1/datasets:
     get:
       operationId: DatasetsController_list
@@ -373,7 +506,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/DatasetDto"
       summary: List custom datasets
-      tags: &a6
+      tags: &a7
         - datasets
     post:
       operationId: DatasetsController_create
@@ -386,7 +519,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/DatasetDto"
       summary: Register a custom dataset
-      tags: *a6
+      tags: *a7
   /v1/datasets/enrichment-jobs:
     post:
       operationId: DatasetsController_createEnrichmentJob
@@ -399,7 +532,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/EnrichmentJobDto"
       summary: Start an LLM-based dataset enrichment job
-      tags: *a6
+      tags: *a7
   /v1/api-keys:
     get:
       operationId: ApiKeysController_list
@@ -414,7 +547,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/ApiKeyDto"
       summary: List API keys (secrets never included)
-      tags: &a7
+      tags: &a8
         - api-keys
     post:
       operationId: ApiKeysController_create
@@ -427,7 +560,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreatedApiKeyDto"
       summary: Create a scoped API key; secret is shown once
-      tags: *a7
+      tags: *a8
   /v1/api-keys/{id}/revoke:
     post:
       operationId: ApiKeysController_revoke
@@ -446,7 +579,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiKeyDto"
       summary: Revoke an API key
-      tags: *a7
+      tags: *a8
   /v1/events/stream:
     get:
       operationId: EventsController_stream
@@ -704,6 +837,205 @@ components:
         - client_order_id
         - created_at
         - updated_at
+    TradeListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          example: fil_01jd5x2n0h5x0s4o9t6v8w1y3a
+        order_id:
+          type: string
+          example: ord_01jd5x2n0h5x0s4o9t6v8w1y3a
+        deployment_id:
+          type: string
+          example: dep_01jd5x2n0h5x0s4o9t6v8w1y3a
+        strategy_id:
+          type: string
+          example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+        strategy_name:
+          type: string
+          example: Mean Reversion v1
+        symbol:
+          type: string
+          example: AAPL
+        side:
+          type: string
+          enum:
+            - buy
+            - sell
+        quantity:
+          type: number
+          example: 10
+        price:
+          type: string
+          example: "150.25"
+        fee:
+          type: string
+          example: "0.50"
+        expected_price:
+          type: string
+          example: "150.00"
+          nullable: true
+        slippage_bps:
+          type: number
+          example: 16.6
+          nullable: true
+        executed_at:
+          type: string
+          example: 2026-01-15T09:45:00.000Z
+      required:
+        - id
+        - order_id
+        - deployment_id
+        - strategy_id
+        - strategy_name
+        - symbol
+        - side
+        - quantity
+        - price
+        - fee
+        - executed_at
+    PnlTimeseriesPointDto:
+      type: object
+      properties:
+        bucket_start:
+          type: string
+          example: 2026-01-15T00:00:00.000Z
+        strategy_id:
+          type: string
+          nullable: true
+          example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+        equity:
+          type: string
+          example: "101420.55"
+        pnl:
+          type: string
+          example: "1420.55"
+      required:
+        - bucket_start
+        - equity
+        - pnl
+    RiskMetricsDto:
+      type: object
+      properties:
+        rolling_sharpe:
+          type: number
+          nullable: true
+          example: 1.42
+        rolling_sortino:
+          type: number
+          nullable: true
+          example: 1.88
+        max_drawdown_pct:
+          type: number
+          example: 8.2
+        current_drawdown_pct:
+          type: number
+          example: 2.1
+        win_rate:
+          type: number
+          example: 0.56
+        avg_win:
+          type: string
+          example: "125.40"
+        avg_loss:
+          type: string
+          example: "-80.10"
+        profit_factor:
+          type: number
+          nullable: true
+          example: 1.6
+      required:
+        - max_drawdown_pct
+        - current_drawdown_pct
+        - win_rate
+        - avg_win
+        - avg_loss
+    StrategyCorrelationDto:
+      type: object
+      properties:
+        strategy_id_a:
+          type: object
+          example: strat_01jd5x0k8f3v8q2m7n4r6t9w1y
+        strategy_id_b:
+          type: object
+          example: strat_01jd5x0k8f3v8q2m7n4r6t9w1z
+        correlation:
+          type: number
+          example: 0.32
+      required:
+        - strategy_id_a
+        - strategy_id_b
+        - correlation
+    ExposureMetricsDto:
+      type: object
+      properties:
+        gross_exposure:
+          type: string
+          example: "50000.00"
+        net_exposure:
+          type: string
+          example: "12000.00"
+        exposure_by_symbol:
+          type: object
+          example:
+            AAPL: "20000.00"
+        exposure_by_strategy:
+          type: object
+          example:
+            strat_01jd5x0k8f3v8q2m7n4r6t9w1y: "20000.00"
+        pct_capital_allocated_by_strategy:
+          type: object
+          example:
+            strat_01jd5x0k8f3v8q2m7n4r6t9w1y: 15.2
+        strategy_correlations:
+          type: array
+          items:
+            $ref: "#/components/schemas/StrategyCorrelationDto"
+      required:
+        - gross_exposure
+        - net_exposure
+        - exposure_by_symbol
+        - exposure_by_strategy
+        - pct_capital_allocated_by_strategy
+        - strategy_correlations
+    ExecutionQualityMetricsDto:
+      type: object
+      properties:
+        avg_slippage_bps:
+          type: number
+          nullable: true
+          example: 4.2
+        avg_fill_latency_ms:
+          type: number
+          nullable: true
+          example: 120
+        rejected_order_rate:
+          type: number
+          example: 0.02
+        cancelled_order_rate:
+          type: number
+          example: 0.01
+      required:
+        - rejected_order_rate
+        - cancelled_order_rate
+    MetricsSummaryDto:
+      type: object
+      properties:
+        strategy_id:
+          type: object
+          example: aggregate
+        risk:
+          $ref: "#/components/schemas/RiskMetricsDto"
+        exposure:
+          $ref: "#/components/schemas/ExposureMetricsDto"
+        execution:
+          $ref: "#/components/schemas/ExecutionQualityMetricsDto"
+      required:
+        - strategy_id
+        - risk
+        - exposure
+        - execution
     AccountDto:
       type: object
       properties:
@@ -813,10 +1145,10 @@ components:
           example: research-stack-readonly
         scopes:
           type: array
-          example: &a8
+          example: &a9
             - strategies:read
             - orders:write:sandbox
-          items: &a9
+          items: &a10
             type: string
             enum:
               - market_data:read
@@ -863,8 +1195,8 @@ components:
           example: research-stack-readonly
         scopes:
           type: array
-          example: *a8
-          items: *a9
+          example: *a9
+          items: *a10
         last_used_at:
           type: string
           nullable: true
