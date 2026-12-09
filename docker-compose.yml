@@ -7,11 +7,24 @@ networks:
 volumes:
   postgres-data:
   minio-data:
+  clickhouse-data:
 
 services:
   postgres:
     image: postgres:17-alpine
     networks: [ internal ]
+    # wal_level=logical enables the pgoutput-based logical replication slot
+    # apps/worker uses to stream fills/equity_snapshots into ClickHouse (CDC).
+    command:
+      [
+        "postgres",
+        "-c",
+        "wal_level=logical",
+        "-c",
+        "max_replication_slots=4",
+        "-c",
+        "max_wal_senders=4",
+      ]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-opentrade}
       POSTGRES_USER: ${POSTGRES_USER:-opentrade}
@@ -93,6 +106,39 @@ services:
       postgres:
         condition: service_healthy
 
+  clickhouse:
+    # Analytical sink for fast strategy x time P&L aggregation, fed via
+    # logical-replication CDC from postgres (see apps/worker's replication
+    # consumer). Postgres remains the OLTP source of truth.
+    image: clickhouse/clickhouse-server:24-alpine
+    networks: [ internal ]
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-opentrade}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-opentrade}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-opentrade_dev_password}
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    healthcheck:
+      # 127.0.0.1, not localhost: this image resolves localhost to ::1 first
+      # and doesn't listen on IPv6 loopback, which made the healthcheck fail
+      # even while the server was actually up.
+      test: [ "CMD-SHELL", "wget --spider -q http://127.0.0.1:8123/ping" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports: [ "8123:8123", "9009:9009" ]
+
+  migrate-clickhouse:
+    build:
+      context: .
+      dockerfile: packages/db-clickhouse/Dockerfile
+    networks: [ internal ]
+    environment:
+      CLICKHOUSE_URL: http://${CLICKHOUSE_USER:-opentrade}:${CLICKHOUSE_PASSWORD:-opentrade_dev_password}@clickhouse:8123
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+
   api:
     build:
       context: .
@@ -121,10 +167,12 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-opentrade}:${POSTGRES_PASSWORD:-opentrade_dev_password}@postgres:5432/${POSTGRES_DB:-opentrade}
       TEMPORAL_HOST: temporal:7233
       TEMPORAL_NAMESPACE: ${TEMPORAL_NAMESPACE:-opentrade-dev}
+      CLICKHOUSE_URL: http://${CLICKHOUSE_USER:-opentrade}:${CLICKHOUSE_PASSWORD:-opentrade_dev_password}@clickhouse:8123
     depends_on:
       postgres: { condition: service_healthy }
       temporal: { condition: service_started }
       migrate: { condition: service_completed_successfully }
+      migrate-clickhouse: { condition: service_completed_successfully }
     volumes:
       - ./apps/worker/src:/app/apps/worker/src
 
@@ -153,6 +201,8 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     networks: [ internal ]
+    environment:
+      API_PROXY_TARGET: http://api:3000
     depends_on:
       api: { condition: service_started }
     volumes:

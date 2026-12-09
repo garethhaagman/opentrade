@@ -146,6 +146,98 @@ export interface OrderDto {
   updated_at: string;
 }
 
+export type TradeListItemDtoSide = typeof TradeListItemDtoSide[keyof typeof TradeListItemDtoSide];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const TradeListItemDtoSide = {
+  buy: 'buy',
+  sell: 'sell',
+} as const;
+
+export interface TradeListItemDto {
+  id: string;
+  order_id: string;
+  deployment_id: string;
+  strategy_id: string;
+  strategy_name: string;
+  symbol: string;
+  side: TradeListItemDtoSide;
+  quantity: number;
+  price: string;
+  fee: string;
+  /** @nullable */
+  expected_price?: string | null;
+  /** @nullable */
+  slippage_bps?: number | null;
+  executed_at: string;
+}
+
+export interface PnlTimeseriesPointDto {
+  bucket_start: string;
+  /** @nullable */
+  strategy_id?: string | null;
+  equity: string;
+  pnl: string;
+}
+
+export interface RiskMetricsDto {
+  /** @nullable */
+  rolling_sharpe?: number | null;
+  /** @nullable */
+  rolling_sortino?: number | null;
+  max_drawdown_pct: number;
+  current_drawdown_pct: number;
+  win_rate: number;
+  avg_win: string;
+  avg_loss: string;
+  /** @nullable */
+  profit_factor?: number | null;
+}
+
+export type StrategyCorrelationDtoStrategyIdA = { [key: string]: unknown };
+
+export type StrategyCorrelationDtoStrategyIdB = { [key: string]: unknown };
+
+export interface StrategyCorrelationDto {
+  strategy_id_a: StrategyCorrelationDtoStrategyIdA;
+  strategy_id_b: StrategyCorrelationDtoStrategyIdB;
+  correlation: number;
+}
+
+export type ExposureMetricsDtoExposureBySymbol = { [key: string]: unknown };
+
+export type ExposureMetricsDtoExposureByStrategy = { [key: string]: unknown };
+
+export type ExposureMetricsDtoPctCapitalAllocatedByStrategy = { [key: string]: unknown };
+
+export interface ExposureMetricsDto {
+  gross_exposure: string;
+  net_exposure: string;
+  exposure_by_symbol: ExposureMetricsDtoExposureBySymbol;
+  exposure_by_strategy: ExposureMetricsDtoExposureByStrategy;
+  pct_capital_allocated_by_strategy: ExposureMetricsDtoPctCapitalAllocatedByStrategy;
+  strategy_correlations: StrategyCorrelationDto[];
+}
+
+export interface ExecutionQualityMetricsDto {
+  /** @nullable */
+  avg_slippage_bps?: number | null;
+  /** @nullable */
+  avg_fill_latency_ms?: number | null;
+  rejected_order_rate: number;
+  cancelled_order_rate: number;
+}
+
+export type MetricsSummaryDtoStrategyId = { [key: string]: unknown };
+
+export interface MetricsSummaryDto {
+  strategy_id: MetricsSummaryDtoStrategyId;
+  risk: RiskMetricsDto;
+  exposure: ExposureMetricsDto;
+  execution: ExecutionQualityMetricsDto;
+}
+
 export type AccountDtoBroker = typeof AccountDtoBroker[keyof typeof AccountDtoBroker];
 
 
@@ -274,6 +366,39 @@ export interface CreatedApiKeyDto {
 
 export type DeploymentsControllerListParams = {
 'filter[environment]'?: string;
+};
+
+export type TradesControllerListParams = {
+'filter[strategy_id]'?: string;
+'filter[deployment_id]'?: string;
+'filter[symbol]'?: string;
+'filter[start]'?: string;
+'filter[end]'?: string;
+cursor?: string;
+per_page?: number;
+};
+
+export type MetricsControllerPnlTimeseriesParams = {
+'strategy_ids[]'?: string;
+start: string;
+end: string;
+bucket: MetricsControllerPnlTimeseriesBucket;
+};
+
+export type MetricsControllerPnlTimeseriesBucket = typeof MetricsControllerPnlTimeseriesBucket[keyof typeof MetricsControllerPnlTimeseriesBucket];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const MetricsControllerPnlTimeseriesBucket = {
+  hour: 'hour',
+  day: 'day',
+  week: 'week',
+} as const;
+
+export type MetricsControllerSummaryParams = {
+'strategy_ids[]'?: string;
+start: string;
+end: string;
 };
 
 export type EventsControllerStreamParams = {
@@ -955,6 +1080,153 @@ export const ordersControllerCancel = async (id: string, options?: RequestInit):
   
   const data: ordersControllerCancelResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as ordersControllerCancelResponse
+}
+
+
+
+/**
+ * @summary List trades, attributed to their owning strategy
+ */
+export type tradesControllerListResponse200 = {
+  data: TradeListItemDto[]
+  status: 200
+}
+    
+export type tradesControllerListResponseSuccess = (tradesControllerListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tradesControllerListResponse = (tradesControllerListResponseSuccess)
+
+export const getTradesControllerListUrl = (params?: TradesControllerListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/trades?${stringifiedParams}` : `/v1/trades`
+}
+
+export const tradesControllerList = async (params?: TradesControllerListParams, options?: RequestInit): Promise<tradesControllerListResponse> => {
+  
+  const res = await fetch(getTradesControllerListUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  
+  const data: tradesControllerListResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as tradesControllerListResponse
+}
+
+
+
+/**
+ * @summary P&L time series, broken down by strategy over a custom date range
+ */
+export type metricsControllerPnlTimeseriesResponse200 = {
+  data: PnlTimeseriesPointDto[]
+  status: 200
+}
+    
+export type metricsControllerPnlTimeseriesResponseSuccess = (metricsControllerPnlTimeseriesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type metricsControllerPnlTimeseriesResponse = (metricsControllerPnlTimeseriesResponseSuccess)
+
+export const getMetricsControllerPnlTimeseriesUrl = (params: MetricsControllerPnlTimeseriesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/metrics/pnl-timeseries?${stringifiedParams}` : `/v1/metrics/pnl-timeseries`
+}
+
+export const metricsControllerPnlTimeseries = async (params: MetricsControllerPnlTimeseriesParams, options?: RequestInit): Promise<metricsControllerPnlTimeseriesResponse> => {
+  
+  const res = await fetch(getMetricsControllerPnlTimeseriesUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  
+  const data: metricsControllerPnlTimeseriesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as metricsControllerPnlTimeseriesResponse
+}
+
+
+
+/**
+ * @summary Risk-adjusted, exposure/concentration, and execution-quality metrics
+ */
+export type metricsControllerSummaryResponse200 = {
+  data: MetricsSummaryDto
+  status: 200
+}
+    
+export type metricsControllerSummaryResponseSuccess = (metricsControllerSummaryResponse200) & {
+  headers: Headers;
+};
+;
+
+export type metricsControllerSummaryResponse = (metricsControllerSummaryResponseSuccess)
+
+export const getMetricsControllerSummaryUrl = (params: MetricsControllerSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/metrics/summary?${stringifiedParams}` : `/v1/metrics/summary`
+}
+
+export const metricsControllerSummary = async (params: MetricsControllerSummaryParams, options?: RequestInit): Promise<metricsControllerSummaryResponse> => {
+  
+  const res = await fetch(getMetricsControllerSummaryUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  
+  const data: metricsControllerSummaryResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as metricsControllerSummaryResponse
 }
 
 

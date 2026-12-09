@@ -5,6 +5,8 @@ export * from "./repositories/api-keys.js";
 export * from "./repositories/backtests.js";
 export * from "./repositories/datasets.js";
 export * from "./repositories/deployments.js";
+export * from "./repositories/equity-snapshots.js";
 export * from "./repositories/events.js";
+export * from "./repositories/fills.js";
 export * from "./repositories/orders.js";
 export * from "./repositories/strategies.js";

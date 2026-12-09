@@ -10,9 +10,11 @@ import { DatasetsModule } from "./datasets/datasets.module.js";
 import { DeploymentsModule } from "./deployments/deployments.module.js";
 import { EventsModule } from "./events/events.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { MetricsModule } from "./metrics/metrics.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { AbilityFactory } from "./permissions/ability.factory.js";
 import { StrategiesModule } from "./strategies/strategies.module.js";
+import { TradesModule } from "./trades/trades.module.js";
 
 /**
  * Every domain router is mounted here, exactly once, and nowhere else. See
@@ -28,6 +30,8 @@ import { StrategiesModule } from "./strategies/strategies.module.js";
     BacktestsModule,
     DeploymentsModule,
     OrdersModule,
+    TradesModule,
+    MetricsModule,
     AccountsModule,
     DatasetsModule,
     ApiKeysModule,

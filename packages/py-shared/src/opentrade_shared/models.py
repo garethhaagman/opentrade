@@ -122,6 +122,77 @@ class OrderDto(BaseModel):
     updated_at: str = Field(..., examples=['2026-01-15T10:30:01.000Z'])
 
 
+class TradeListItemDto(BaseModel):
+    id: str = Field(..., examples=['fil_01jd5x2n0h5x0s4o9t6v8w1y3a'])
+    order_id: str = Field(..., examples=['ord_01jd5x2n0h5x0s4o9t6v8w1y3a'])
+    deployment_id: str = Field(..., examples=['dep_01jd5x2n0h5x0s4o9t6v8w1y3a'])
+    strategy_id: str = Field(..., examples=['strat_01jd5x0k8f3v8q2m7n4r6t9w1y'])
+    strategy_name: str = Field(..., examples=['Mean Reversion v1'])
+    symbol: str = Field(..., examples=['AAPL'])
+    side: Side
+    quantity: float = Field(..., examples=[10])
+    price: str = Field(..., examples=['150.25'])
+    fee: str = Field(..., examples=['0.50'])
+    expected_price: str | None = Field(None, examples=['150.00'])
+    slippage_bps: float | None = Field(None, examples=[16.6])
+    executed_at: str = Field(..., examples=['2026-01-15T09:45:00.000Z'])
+
+
+class PnlTimeseriesPointDto(BaseModel):
+    bucket_start: str = Field(..., examples=['2026-01-15T00:00:00.000Z'])
+    strategy_id: str | None = Field(None, examples=['strat_01jd5x0k8f3v8q2m7n4r6t9w1y'])
+    equity: str = Field(..., examples=['101420.55'])
+    pnl: str = Field(..., examples=['1420.55'])
+
+
+class RiskMetricsDto(BaseModel):
+    rolling_sharpe: float | None = Field(None, examples=[1.42])
+    rolling_sortino: float | None = Field(None, examples=[1.88])
+    max_drawdown_pct: float = Field(..., examples=[8.2])
+    current_drawdown_pct: float = Field(..., examples=[2.1])
+    win_rate: float = Field(..., examples=[0.56])
+    avg_win: str = Field(..., examples=['125.40'])
+    avg_loss: str = Field(..., examples=['-80.10'])
+    profit_factor: float | None = Field(None, examples=[1.6])
+
+
+class StrategyCorrelationDto(BaseModel):
+    strategy_id_a: dict[str, Any] = Field(
+        ..., examples=['strat_01jd5x0k8f3v8q2m7n4r6t9w1y']
+    )
+    strategy_id_b: dict[str, Any] = Field(
+        ..., examples=['strat_01jd5x0k8f3v8q2m7n4r6t9w1z']
+    )
+    correlation: float = Field(..., examples=[0.32])
+
+
+class ExposureMetricsDto(BaseModel):
+    gross_exposure: str = Field(..., examples=['50000.00'])
+    net_exposure: str = Field(..., examples=['12000.00'])
+    exposure_by_symbol: dict[str, Any] = Field(..., examples=[{'AAPL': '20000.00'}])
+    exposure_by_strategy: dict[str, Any] = Field(
+        ..., examples=[{'strat_01jd5x0k8f3v8q2m7n4r6t9w1y': '20000.00'}]
+    )
+    pct_capital_allocated_by_strategy: dict[str, Any] = Field(
+        ..., examples=[{'strat_01jd5x0k8f3v8q2m7n4r6t9w1y': 15.2}]
+    )
+    strategy_correlations: list[StrategyCorrelationDto]
+
+
+class ExecutionQualityMetricsDto(BaseModel):
+    avg_slippage_bps: float | None = Field(None, examples=[4.2])
+    avg_fill_latency_ms: float | None = Field(None, examples=[120])
+    rejected_order_rate: float = Field(..., examples=[0.02])
+    cancelled_order_rate: float = Field(..., examples=[0.01])
+
+
+class MetricsSummaryDto(BaseModel):
+    strategy_id: dict[str, Any] = Field(..., examples=['aggregate'])
+    risk: RiskMetricsDto
+    exposure: ExposureMetricsDto
+    execution: ExecutionQualityMetricsDto
+
+
 class Broker(StrEnum):
     sandbox_broker = 'sandbox_broker'
 

@@ -10,13 +10,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@clickhouse/client": "^1.10.1",
     "@opentrade/brokers": "workspace:*",
     "@opentrade/config": "workspace:*",
     "@opentrade/db": "workspace:*",
+    "@opentrade/db-clickhouse": "workspace:*",
     "@opentrade/types": "workspace:*",
-    "@temporalio/client": "^1.11.6"
+    "@temporalio/client": "^1.11.6",
+    "pg": "^8.13.1",
+    "pg-logical-replication": "^2.6.0"
   },
   "devDependencies": {
+    "@types/pg": "^8.11.10",
     "typescript": "^5.7.2"
   }
 }
